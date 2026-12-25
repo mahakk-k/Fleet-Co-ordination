@@ -151,12 +151,12 @@
     { id: 'DOCK_08', name: 'Dock 08 (Bulk Out)',   door: 'Door 08', x: 38.5,  z: 45.2, type: 'OUTBOUND',   status: 'AVAILABLE', truckId: null }
   ];
 
-  // Trucks: 4 docked + 2 actively circulating on the external yard road
+  // Trucks: 4 docked (backed in: trailer rear faces dock/outbound staging, cab faces yard) + 2 circulating in yard
   const TRUCKS = [
-    { id: 'TRK-01', dockId: 'DOCK_01', x: -38.5, z: 54.0, yaw: Math.PI, status: 'UNLOADING', arrival: '08:18', shipmentId: 'SHP-5101', carrier: 'Apex Freight',    progress: 74, type: 'Inbound',    moving: false },
-    { id: 'TRK-02', dockId: 'DOCK_02', x: -27.5, z: 54.0, yaw: Math.PI, status: 'UNLOADING', arrival: '08:46', shipmentId: 'SHP-5104', carrier: 'Nordic Haul',     progress: 52, type: 'Inbound',    moving: false },
-    { id: 'TRK-03', dockId: 'DOCK_04', x: -5.5,  z: 54.0, yaw: Math.PI, status: 'LOADING',   arrival: '09:12', shipmentId: 'SHP-5112', carrier: 'MetroLogix',      progress: 63, type: 'Outbound',   moving: false },
-    { id: 'TRK-04', dockId: 'DOCK_06', x: 16.5,  z: 54.0, yaw: Math.PI, status: 'LOADING',   arrival: '09:44', shipmentId: 'SHP-5119', carrier: 'Vanguard Cargo',  progress: 38, type: 'Express',    moving: false },
+    { id: 'TRK-01', dockId: 'DOCK_01', x: -38.5, z: 52.8, yaw: 0, status: 'UNLOADING', arrival: '08:18', shipmentId: 'SHP-5101', carrier: 'Apex Freight',    progress: 74, type: 'Inbound',    moving: false },
+    { id: 'TRK-02', dockId: 'DOCK_02', x: -27.5, z: 52.8, yaw: 0, status: 'UNLOADING', arrival: '08:46', shipmentId: 'SHP-5104', carrier: 'Nordic Haul',     progress: 52, type: 'Inbound',    moving: false },
+    { id: 'TRK-03', dockId: 'DOCK_04', x: -5.5,  z: 52.8, yaw: 0, status: 'LOADING',   arrival: '09:12', shipmentId: 'SHP-5112', carrier: 'MetroLogix',      progress: 63, type: 'Outbound',   moving: false },
+    { id: 'TRK-04', dockId: 'DOCK_06', x: 16.5,  z: 52.8, yaw: 0, status: 'LOADING',   arrival: '09:44', shipmentId: 'SHP-5119', carrier: 'Vanguard Cargo',  progress: 38, type: 'Express',    moving: false },
     { id: 'TRK-05', dockId: 'YARD_W',  x: -44.0, z: 73.0, yaw: Math.PI / 2, status: 'APPROACHING', arrival: '10:22', shipmentId: 'SHP-5128', carrier: 'PrimeHaul', progress: 0, type: 'Cross-Dock', moving: true, routeMinX: -66, routeMaxX: 66, laneZ: 71.2, speed: 3.4, dir: 1 },
     { id: 'TRK-06', dockId: 'PARK_04', x: 24.0,  z: 85.0, yaw: 0, status: 'WAITING', arrival: '10:15', shipmentId: 'SHP-5130', carrier: 'Horizon Freight', progress: 0, type: 'Outbound', moving: false }
   ];

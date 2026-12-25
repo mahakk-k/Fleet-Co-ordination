@@ -6339,31 +6339,31 @@ body.cc-theme::before {
 }
 
 :root[data-theme="light"] {
-  --app-bg: #EEF2F7;
-  --panel-bg: #FFFFFF;
-  --surface-bg: #E4EBF2;
-  --surface-hover: #D8E3EE;
-  --text-primary: #142235;
-  --text-secondary: #516276;
-  --border-color: #CBD6E2;
-  --border-strong: #9FB1C5;
+  --app-bg: #E6EAEF;
+  --panel-bg: #F3F1EC;
+  --surface-bg: #E1E5EA;
+  --surface-hover: #D6DDE5;
+  --text-primary: #1E293B;
+  --text-secondary: #475569;
+  --border-color: #CBD2D9;
+  --border-strong: #9AA5B1;
   --accent-primary: #0284C7;
-  --glass-bg: rgba(255, 255, 255, 0.90);
-  --glass-panel-bg: rgba(255, 255, 255, 0.96);
-  --input-bg: #F6F8FB;
-  --table-head-bg: #E8EEF5;
-  --table-row-hover: #EEF4FA;
-  --shadow-theme: 0 8px 24px rgba(15, 23, 42, 0.10);
+  --glass-bg: rgba(243, 241, 236, 0.92);
+  --glass-panel-bg: rgba(243, 241, 236, 0.96);
+  --input-bg: #ECEAE4;
+  --table-head-bg: #E4E8ED;
+  --table-row-hover: #EAECEF;
+  --shadow-theme: 0 8px 24px rgba(15, 23, 42, 0.08);
 
-  --cc-bg: #EEF2F7;
-  --cc-bg-2: #FFFFFF;
-  --cc-panel: #F6F8FB;
-  --cc-card: #FFFFFF;
-  --cc-card-hover: #EEF4FA;
-  --cc-border: #CBD6E2;
-  --cc-border-strong: #9FB1C5;
-  --cc-text: #142235;
-  --cc-text-muted: #4A5B70;
+  --cc-bg: #E6EAEF;
+  --cc-bg-2: #F3F1EC;
+  --cc-panel: #ECEAE4;
+  --cc-card: #F3F1EC;
+  --cc-card-hover: #E6EAEF;
+  --cc-border: #CBD2D9;
+  --cc-border-strong: #9AA5B1;
+  --cc-text: #1E293B;
+  --cc-text-muted: #475569;
   --cc-text-dim: #64748B;
   --cc-blue: #2563EB;
   --cc-cyan: #0284C7;
@@ -6373,15 +6373,15 @@ body.cc-theme::before {
   --cc-purple: #7C3AED;
 
   /* Remap legacy global tokens for ALL pages (Tasks, Stats, Logs, Reports, Modals) */
-  --bg-app: #EEF2F7;
-  --bg-surface: #FFFFFF;
-  --bg-surface-strong: #F6F8FB;
-  --bg-subtle: #E8EEF5;
-  --bg-muted: #DCE6F0;
-  --border-light: #CBD6E2;
-  --border-medium: #9FB1C5;
-  --text-main: #142235;
-  --text-muted: #4A5B70;
+  --bg-app: #E6EAEF;
+  --bg-surface: #F3F1EC;
+  --bg-surface-strong: #ECEAE4;
+  --bg-subtle: #E1E5EA;
+  --bg-muted: #D6DDE5;
+  --border-light: #CBD2D9;
+  --border-medium: #9AA5B1;
+  --text-main: #1E293B;
+  --text-muted: #475569;
   --text-subtle: #64748B;
 }
 

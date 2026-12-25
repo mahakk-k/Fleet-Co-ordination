@@ -17,7 +17,7 @@ const WAREHOUSE_CONFIG = {
   height_m: 60.0,
   origin_x: -22.5,
   origin_y: -30.0,
-  
+
   charging_pads: [
     { id: 'PAD_1', x: -3.6, y: -28.5, label: 'Pad 1 (Inductive)' },
     { id: 'PAD_2', x: -1.2, y: -28.5, label: 'Pad 2 (Inductive)' },
@@ -186,7 +186,7 @@ const MOCK_TASKS = [
 ];
 
 // --- PREDEFINED SAFE AISLE POINTS (FROM WAREHOUSE_TASKS.PY) ---
-const SAFE_AISLE_POINTS = (function() {
+const SAFE_AISLE_POINTS = (function () {
   const x_zones = {
     west: [-19.99, -15.67, -11.35],
     center: [-2.5363, 2.5363],
@@ -265,7 +265,7 @@ const APP_STATE = {
   streamPaused: false,
   lastTelemetryAt: 0,
   liveUiLastRender: 0,
-  
+
   // Real dataset metrics
   datasetStats: {
     totalRecords: 413,
@@ -554,7 +554,7 @@ async function loadDatasetTasksAndMetrics() {
         const mockTaskIds = new Set(MOCK_TASKS.map(m => m.task_id));
         const additionalTasks = parsedTasks.filter(p => !mockTaskIds.has(p.task_id));
         APP_STATE.tasks = [...JSON.parse(JSON.stringify(MOCK_TASKS)), ...additionalTasks];
-        
+
         const avg = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
         APP_STATE.datasetStats.totalRecords = travelTimes.length;
         APP_STATE.datasetStats.avgTravelTime = avg(travelTimes);
@@ -1361,7 +1361,7 @@ function drawWarehouseScene(ctx, cWidth, cHeight, mode) {
       projectWorld(-22.5, 30, 0, cWidth, cHeight, mode)
     ];
     drawPoly(ctx, floor, '#111827', '#334155', 1.5);
-        
+
 
     // Subtle floor grid gives depth/perspective cues.
     ctx.strokeStyle = 'rgba(148,163,184,0.12)';
@@ -1441,9 +1441,9 @@ function drawWarehouseScene(ctx, cWidth, cHeight, mode) {
   // Sort racks by projected depth for painter's algorithm.
   const shelvesSorted = mode === '3D'
     ? [...WAREHOUSE_CONFIG.shelves].sort((a, b) =>
-        projectWorld(a.x, a.y, 0, cWidth, cHeight, mode).depth -
-        projectWorld(b.x, b.y, 0, cWidth, cHeight, mode).depth
-      )
+      projectWorld(a.x, a.y, 0, cWidth, cHeight, mode).depth -
+      projectWorld(b.x, b.y, 0, cWidth, cHeight, mode).depth
+    )
     : WAREHOUSE_CONFIG.shelves;
 
   for (const s of shelvesSorted) {
@@ -1568,9 +1568,9 @@ function drawWarehouseScene(ctx, cWidth, cHeight, mode) {
   // Draw robots last so they stay visible above racks/routes.
   const robotDrawList = mode === '3D'
     ? [...APP_STATE.robots].sort((a, b) =>
-        projectWorld(a.x, a.y, 0, cWidth, cHeight, mode).depth -
-        projectWorld(b.x, b.y, 0, cWidth, cHeight, mode).depth
-      )
+      projectWorld(a.x, a.y, 0, cWidth, cHeight, mode).depth -
+      projectWorld(b.x, b.y, 0, cWidth, cHeight, mode).depth
+    )
     : APP_STATE.robots;
 
   for (const bot of robotDrawList) {
@@ -2232,7 +2232,7 @@ function generateNavPath(sx, sy, gx, gy) {
 function generateRandomTaskFromNode() {
   generatedTaskCounter++;
   const taskId = `rnd_task_${generatedTaskCounter.toString().padStart(3, '0')}`;
-  
+
   // Pick two distinct points from SAFE_AISLE_POINTS (Replicating RandomTaskGeneratorNode)
   const pIdx1 = Math.floor(Math.random() * SAFE_AISLE_POINTS.length);
   let pIdx2 = Math.floor(Math.random() * SAFE_AISLE_POINTS.length);
@@ -2302,15 +2302,15 @@ function renderTasksTable() {
 
   const filtered = APP_STATE.tasks.filter(t => {
     const matchesRun = filterRun === 'ALL' || t.run_id === filterRun;
-    const matchesSearch = t.task_id.toLowerCase().includes(search) || 
-      (t.pickup && t.pickup.rack_id && t.pickup.rack_id.toLowerCase().includes(search)) || 
-      (t.dropoff && t.dropoff.station_id && t.dropoff.station_id.toLowerCase().includes(search)) || 
+    const matchesSearch = t.task_id.toLowerCase().includes(search) ||
+      (t.pickup && t.pickup.rack_id && t.pickup.rack_id.toLowerCase().includes(search)) ||
+      (t.dropoff && t.dropoff.station_id && t.dropoff.station_id.toLowerCase().includes(search)) ||
       (t.assigned_robot_id && t.assigned_robot_id.toLowerCase().includes(search)) ||
       (t.pickup && t.pickup.item_type && t.pickup.item_type.toLowerCase().includes(search)) ||
       (t.run_id && t.run_id.toLowerCase().includes(search));
 
     const matchesStatus = filterStatus === 'ALL' || t.status === filterStatus;
-    
+
     let matchesPriority = true;
     if (filterPriority === 'CRITICAL') matchesPriority = t.priority >= 80;
     else if (filterPriority === 'HIGH') matchesPriority = t.priority >= 60 && t.priority < 80;
@@ -2340,7 +2340,7 @@ function renderTasksTable() {
       dwellHTML = `<span class="dwell-badge dwell-pulse">⏳ ${(t.dwell_remaining || 3.0).toFixed(1)}s dwell</span>`;
     }
 
-    const assignedTag = t.assigned_robot_id 
+    const assignedTag = t.assigned_robot_id
       ? `<strong style="color: ${ROBOT_COLOR_MAP[t.assigned_robot_id] || '#2563eb'}; font-family: var(--font-mono);">${t.assigned_robot_id}</strong>`
       : `<span style="color: #94a3b8; font-style: italic;">Auctioning...</span>`;
 
@@ -2514,7 +2514,7 @@ function updateTaskSummaryMetrics() {
   if (navCount) navCount.textContent = APP_STATE.tasks.length;
 }
 
-window.boostTaskPriority = function(taskId) {
+window.boostTaskPriority = function (taskId) {
   const t = APP_STATE.tasks.find(x => x.task_id === taskId);
   if (t) {
     t.priority = 100;
@@ -2527,7 +2527,7 @@ window.boostTaskPriority = function(taskId) {
   }
 };
 
-window.inspectTaskJSON = function(taskId) {
+window.inspectTaskJSON = function (taskId) {
   const t = APP_STATE.tasks.find(x => x.task_id === taskId);
   if (!t) return;
 
@@ -2595,7 +2595,7 @@ function renderLogsTable() {
 
   tbody.innerHTML = displayed.map(l => {
     const robotColor = ROBOT_COLOR_MAP[l.robot] || '#64748b';
-    
+
     const chipsHTML = (l.chips && l.chips.length > 0) ? `
       <div class="decision-chips-wrap">
         ${l.chips.map(c => `
@@ -2689,7 +2689,7 @@ function renderSidebarAmrCards() {
   }).join('');
 }
 
-window.selectAmr = function(id) {
+window.selectAmr = function (id) {
   APP_STATE.selectedRobotId = id;
   renderSidebarAmrCards();
   updateUberDirectionCard();
@@ -2707,7 +2707,7 @@ function updateUberDirectionCard() {
   if (!nameElem || !activeBot) return;
 
   nameElem.textContent = `${activeBot.name.toUpperCase()} (${activeBot.state || 'IDLE'})`;
-  
+
   const activeTask = APP_STATE.tasks.find(t => t.task_id === activeBot.taskId);
   if (activeTask) {
     const isDropoff = (activeBot.state || '').includes('DROPOFF') || (activeTask.status || '').includes('DROPOFF');
@@ -3573,7 +3573,7 @@ window.toggleTrafficCongestion =
 
 
 
-  function drawTrafficHeatmap(
+function drawTrafficHeatmap(
   ctx,
   projectFunction,
   width,
@@ -3715,7 +3715,7 @@ window.drawTrafficHeatmap =
 
 
 
-  function updateTaskCount() {
+function updateTaskCount() {
 
   const tasks =
     window.APP_STATE?.tasks || [];
@@ -3764,7 +3764,7 @@ window.updateTaskCount =
 
 
 
-  setInterval(() => {
+setInterval(() => {
 
   try {
 
@@ -4247,7 +4247,7 @@ function renderIntelInventory() {
   }).join('');
 }
 
-window.focusDigitalTwinEntity = function(type, id) {
+window.focusDigitalTwinEntity = function (type, id) {
   if (type === 'amr') APP_STATE.selectedRobotId = id;
   if (APP_STATE.viewMode === '3D' && window.Warehouse3D?.focusOnEntity) {
     window.Warehouse3D.focusOnEntity(type, id);
@@ -4255,7 +4255,7 @@ window.focusDigitalTwinEntity = function(type, id) {
   window.onDigitalTwinEntitySelected({ type, id });
 };
 
-window.onDigitalTwinEntitySelected = function(meta) {
+window.onDigitalTwinEntitySelected = function (meta) {
   if (!meta || !meta.type) return;
   APP_STATE.selectedEntity = { type: String(meta.type).toLowerCase(), id: meta.id || meta.name };
   renderEntityInspector(APP_STATE.selectedEntity, meta);

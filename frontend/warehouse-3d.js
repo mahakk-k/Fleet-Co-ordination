@@ -52,37 +52,37 @@
       labelText: '#e6edf6'
     },
     light: {
-      clear: [0.855, 0.89, 0.93, 1],
-      hemiIntensity: 0.95,
-      hemiGround: [0.68, 0.74, 0.82],
-      sunIntensity: 1.15,
-      fillIntensity: 0.5,
-      siteGround: '#cbd5e1',
-      grass: '#86b593',
-      asphalt: '#475569',
-      apron: '#94a3b8',
-      floor: '#cbd5e1',
-      coreFloor: '#dce4ee',
-      wall: '#e2e8f0',
-      wallTrim: '#94a3b8',
+      clear: [0.52, 0.62, 0.74, 1],
+      hemiIntensity: 0.72,
+      hemiGround: [0.48, 0.56, 0.65],
+      sunIntensity: 0.82,
+      fillIntensity: 0.35,
+      siteGround: '#7d91a3',
+      grass: '#5f8f72',
+      asphalt: '#3b4958',
+      apron: '#7b8a99',
+      floor: '#9fb1c4',
+      coreFloor: '#b3c2d1',
+      wall: '#aebdca',
+      wallTrim: '#788899',
       rackUpright: '#1d4ed8',
       rackBeam: '#ea580c',
-      rackShelf: '#64748b',
-      palletWood: '#b0895a',
-      cartonA: '#c4a47c',
-      cartonB: '#6485a8',
-      cartonC: '#6b9477',
+      rackShelf: '#526275',
+      palletWood: '#a67f52',
+      cartonA: '#b8966e',
+      cartonB: '#5c7c9e',
+      cartonC: '#5e876a',
       dockPlate: '#475569',
       dockSeal: '#334155',
       chargingPad: '#10b981',
       obstacle: '#dc2626',
       aisleLine: '#0284c7',
       yardLine: '#facc15',
-      grid: '#94a3b8',
-      gridAlpha: 0.45,
-      conveyor: '#64748b',
-      labelBg: 'rgba(255,255,255,0.92)',
-      labelText: '#0f172a'
+      grid: '#64748b',
+      gridAlpha: 0.42,
+      conveyor: '#526275',
+      labelBg: 'rgba(243,241,236,0.92)',
+      labelText: '#1e293b'
     }
   };
 
@@ -199,6 +199,8 @@
       this.createOrientation();
       this.syncDigitalTwinEntities();
       this.buildForkliftsAndPalletTrucks();
+      this.buildChristmasExterior();
+      this.buildFallingSnow();
 
       this.applyTheme(this.currentTheme);
       this.setupPointerEvents();
@@ -214,6 +216,7 @@
 
         this.updateRobotMeshes();
         this.updateAnimatedEquipment(dt);
+        this.updateChristmasAnimations(dt);
         this.scene.render();
       });
 
@@ -1207,9 +1210,33 @@
       status.position.set(0, 0.94, 0.38);
       status.material = this.makeMaterial(`${robotData.id}-status-mat`, '#10b981', 0.3);
 
+      // Interactive Santa Cap on each AMR
+      const santaCap = new BABYLON.TransformNode(`${robotData.id}-santaCap`, this.scene);
+      santaCap.parent = root;
+      santaCap.position.set(0, 0.80, -0.05);
+
+      const capBrim = BABYLON.MeshBuilder.CreateCylinder(`${robotData.id}-capBrim`, { diameter: 0.82, height: 0.14, tessellation: 18 }, this.scene);
+      capBrim.parent = santaCap;
+      capBrim.position.y = 0.07;
+      capBrim.material = this.makeMaterial(`${robotData.id}-capBrim-mat`, '#f8fafc', 0.25);
+
+      const capCone = BABYLON.MeshBuilder.CreateCylinder(`${robotData.id}-capCone`, { diameterTop: 0.04, diameterBottom: 0.72, height: 0.70, tessellation: 18 }, this.scene);
+      capCone.parent = santaCap;
+      capCone.position.set(0, 0.44, -0.04);
+      capCone.rotation.x = -0.14;
+      capCone.material = this.makeMaterial(`${robotData.id}-capCone-mat`, '#dc2626', 0.2);
+
+      const capPom = BABYLON.MeshBuilder.CreateSphere(`${robotData.id}-capPom`, { diameter: 0.22, segments: 10 }, this.scene);
+      capPom.parent = santaCap;
+      capPom.position.set(0, 0.80, -0.10);
+      capPom.material = this.makeMaterial(`${robotData.id}-capPom-mat`, '#ffffff', 0.35);
+
       const meta = { robotId: robotData.id, type: 'amr', id: robotData.id };
+      const capMeta = { robotId: robotData.id, type: 'santaCap', id: robotData.id };
       body.metadata = meta; top.metadata = meta; status.metadata = meta; root.metadata = meta;
+      capBrim.metadata = capMeta; capCone.metadata = capMeta; capPom.metadata = capMeta;
       this.shadowGenerator?.addShadowCaster(body);
+      this.shadowGenerator?.addShadowCaster(capCone);
 
       const labelTex = new BABYLON.DynamicTexture(`rlabel-${robotData.id}`, { width: 512, height: 128 }, this.scene, true);
       labelTex.hasAlpha = true;
@@ -1227,7 +1254,7 @@
       label.isPickable = false;
 
       this.robotLabels.set(robotData.id, label);
-      const obj = { root, body, top, status, targetX: 0, targetZ: 0, currentX: 0, currentZ: 0, targetRotation: 0, initialized: false };
+      const obj = { root, body, top, status, santaCap, capCone, capBounceTimer: 0, targetX: 0, targetZ: 0, currentX: 0, currentZ: 0, targetRotation: 0, initialized: false };
       this.robotMeshes.set(robotData.id, obj);
       return obj;
     },
@@ -1492,9 +1519,159 @@
         if (!pick?.hit || !pick.pickedMesh) return;
         const mesh = pick.pickedMesh;
         if (this.measurement.active) { this.addMeasurementPoint(pick.pickedPoint); return; }
+        if (mesh.metadata?.type === 'santaCap' && mesh.metadata?.robotId) {
+          this.triggerSantaCapCheer(mesh.metadata.robotId);
+          this.selectRobot(mesh.metadata.robotId);
+          return;
+        }
         if (mesh.metadata?.robotId) { this.selectRobot(mesh.metadata.robotId); return; }
         if (mesh.metadata?.type) { this.selectObject(mesh); }
       });
+    },
+
+    triggerSantaCapCheer(robotId) {
+      const r = this.robotMeshes.get(robotId);
+      if (!r || !r.santaCap) return;
+      r.capBounceTimer = 1.4;
+      try {
+        if (!this._santaCapAudio) {
+          this._santaCapAudio = new Audio('assets/santa-cap-sfx.mp3');
+          this._santaCapAudio.volume = 0.85;
+        }
+        this._santaCapAudio.currentTime = 0;
+        this._santaCapAudio.play().catch(() => {});
+      } catch (_) {}
+    },
+
+    buildChristmasExterior() {
+      if (!this.scene) return;
+      this._christmasLights = [];
+
+      // Decorated Christmas trees on exterior grassy/perimeter areas (never on roads or docks)
+      const treeCoords = [
+        { x: -62, z: 62, scale: 1.15 },
+        { x: 62,  z: 62, scale: 1.15 },
+        { x: -64, z: 24, scale: 1.0 },
+        { x: 64,  z: 24, scale: 1.0 },
+        { x: -64, z: -26, scale: 1.05 },
+        { x: 64,  z: -26, scale: 1.05 }
+      ];
+
+      const trunkMat = this.makeMaterial('xmas-trunk-mat', '#78350f', 0.05);
+      const pineMat = this.makeMaterial('xmas-pine-mat', '#15803d', 0.12);
+      const starMat = this.makeMaterial('xmas-star-mat', '#fbbf24', 0.85);
+      const ornamentColors = ['#ef4444', '#fbbf24', '#38bdf8', '#22c55e'];
+      const ornamentMats = ornamentColors.map((c, idx) => this.makeMaterial(`xmas-orn-${idx}`, c, 0.75));
+
+      treeCoords.forEach((tc, idx) => {
+        const tree = new BABYLON.TransformNode(`xmasTree-${idx}`, this.scene);
+        tree.position.set(tc.x, 0, tc.z);
+        tree.scaling.setAll(tc.scale);
+
+        const trunk = BABYLON.MeshBuilder.CreateCylinder(`xmasTrunk-${idx}`, { diameter: 0.7, height: 1.6, tessellation: 10 }, this.scene);
+        trunk.parent = tree;
+        trunk.position.y = 0.8;
+        trunk.material = trunkMat;
+
+        [[2.1, 3.8, 2.2], [3.5, 3.0, 1.9], [4.7, 2.1, 1.6]].forEach(([ty, diam, h], tier) => {
+          const cone = BABYLON.MeshBuilder.CreateCylinder(`xmasTier-${idx}-${tier}`, { diameterTop: 0.12, diameterBottom: diam, height: h, tessellation: 14 }, this.scene);
+          cone.parent = tree;
+          cone.position.y = ty;
+          cone.material = pineMat;
+        });
+
+        const star = BABYLON.MeshBuilder.CreateSphere(`xmasStar-${idx}`, { diameter: 0.55, segments: 8 }, this.scene);
+        star.parent = tree;
+        star.position.y = 5.75;
+        star.material = starMat;
+
+        for (let o = 0; o < 6; o++) {
+          const ang = (o / 6) * Math.PI * 2;
+          const r = o % 2 === 0 ? 1.35 : 0.95;
+          const oy = o % 2 === 0 ? 2.1 : 3.4;
+          const orb = BABYLON.MeshBuilder.CreateSphere(`xmasOrb-${idx}-${o}`, { diameter: 0.32, segments: 8 }, this.scene);
+          orb.parent = tree;
+          orb.position.set(Math.cos(ang) * r, oy, Math.sin(ang) * r);
+          orb.material = ornamentMats[(idx + o) % ornamentMats.length];
+        }
+      });
+
+      // Warm festive string lights along exterior North Dock facade (Z = 48.2, Y = 8.0)
+      for (let lx = -48; lx <= 48; lx += 6) {
+        const bulb = BABYLON.MeshBuilder.CreateSphere(`xmasBulb-${lx}`, { diameter: 0.34, segments: 8 }, this.scene);
+        bulb.position.set(lx, 8.0, 48.2);
+        const mat = this.makeMaterial(`xmasBulbMat-${lx}`, ornamentColors[Math.abs(lx / 6) % ornamentColors.length], 0.85);
+        bulb.material = mat;
+        bulb.isPickable = false;
+        this._christmasLights.push({ mat, phase: Math.abs(lx) * 0.25 });
+      }
+    },
+
+    buildFallingSnow() {
+      if (!this.scene) return;
+      const tex = new BABYLON.DynamicTexture('snowFlakeTex', { width: 64, height: 64 }, this.scene, true);
+      const tctx = tex.getContext();
+      tctx.clearRect(0, 0, 64, 64);
+      const grad = tctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(0.5, 'rgba(224, 242, 254, 0.55)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      tctx.fillStyle = grad;
+      tctx.fillRect(0, 0, 64, 64);
+      tex.update();
+
+      // Falling snow ONLY outside the warehouse (over yard & side lawns; fades before touching roads)
+      const snowZones = [
+        { name: 'snowYard', min: new BABYLON.Vector3(-82, 24, 49), max: new BABYLON.Vector3(82, 28, 92), rate: 160 },
+        { name: 'snowWest', min: new BABYLON.Vector3(-82, 24, -56), max: new BABYLON.Vector3(-56, 28, 49), rate: 80 },
+        { name: 'snowEast', min: new BABYLON.Vector3(56, 24, -56), max: new BABYLON.Vector3(82, 28, 49), rate: 80 }
+      ];
+
+      this._snowSystems = snowZones.map(sz => {
+        const ps = new BABYLON.ParticleSystem(sz.name, 700, this.scene);
+        ps.particleTexture = tex;
+        ps.emitter = BABYLON.Vector3.Zero();
+        ps.minEmitBox = sz.min;
+        ps.maxEmitBox = sz.max;
+        ps.color1 = new BABYLON.Color4(1, 1, 1, 0.85);
+        ps.color2 = new BABYLON.Color4(0.88, 0.95, 1, 0.65);
+        ps.colorDead = new BABYLON.Color4(1, 1, 1, 0.0);
+        ps.minSize = 0.22;
+        ps.maxSize = 0.48;
+        ps.minLifeTime = 4.2;
+        ps.maxLifeTime = 6.2;
+        ps.emitRate = sz.rate;
+        ps.gravity = new BABYLON.Vector3(0.25, -1.65, 0.12);
+        ps.minEmitPower = 0.4;
+        ps.maxEmitPower = 1.1;
+        ps.start();
+        return ps;
+      });
+    },
+
+    updateChristmasAnimations(dt) {
+      this._xmasClock = (this._xmasClock || 0) + dt;
+      // Interactive Santa cap bounce & spin when clicked
+      this.robotMeshes.forEach(r => {
+        if (!r.santaCap) return;
+        if (r.capBounceTimer > 0) {
+          r.capBounceTimer = Math.max(0, r.capBounceTimer - dt);
+          const p = r.capBounceTimer;
+          r.santaCap.position.y = 0.80 + Math.abs(Math.sin(p * 10)) * 0.35;
+          r.santaCap.rotation.y += dt * 9.0;
+        } else {
+          r.santaCap.position.y = 0.80;
+          r.santaCap.rotation.y = Math.sin(this._xmasClock * 1.8) * 0.08;
+        }
+      });
+
+      // Gentle twinkle on exterior string lights
+      if (this._christmasLights) {
+        this._christmasLights.forEach(item => {
+          const pulse = 0.55 + 0.45 * Math.sin(this._xmasClock * 3.0 + item.phase);
+          item.mat.alpha = pulse;
+        });
+      }
     },
 
     selectObject(mesh) {
