@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,10 +21,13 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="style.css?v=cc_v2" />
 </head>
+
 <body class="cc-theme">
 
   <!-- TOP INDUSTRIAL COMMAND NAVIGATION BAR -->
@@ -31,7 +35,8 @@
     <div class="nav-left">
       <div class="brand-badge">
         <div class="brand-icon">
-          <img src="https://i.ibb.co/whvFNJJB/ae.jpg" alt="AM-CORD AI" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+          <img src="https://i.ibb.co/whvFNJJB/ae.jpg" alt="AM-CORD AI"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
           <span class="brand-icon-fallback" style="display:none;"><i class="fa-solid fa-cubes"></i></span>
         </div>
         <div class="brand-text">
@@ -43,30 +48,69 @@
       <!-- MAIN NAVIGATION TABS -->
       <nav class="nav-tabs">
         <button class="nav-tab active" data-page="dashboard">
-          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
           <span>Dashboard</span>
         </button>
         <button class="nav-tab" data-page="map-view">
-          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+            <line x1="8" y1="2" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="22"></line>
+          </svg>
           <span>Live Map</span>
         </button>
         <button class="nav-tab" data-page="tasks">
-          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
           <span>Tasks</span>
           <span class="pill-count" id="nav-task-count">6</span>
         </button>
         <button class="nav-tab" data-page="statistics">
-          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
           <span>Statistics</span>
         </button>
         <button class="nav-tab" data-page="logs">
-          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
           <span>Live Events &amp; Logs</span>
         </button>
         <button class="nav-tab" data-page="reports">
-          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
           <span>Reports</span>
         </button>
+        <a class="nav-tab" href="user-guide.html" title="Open AM-CORD AI User Guide &amp; Operational Efficiency Center" style="text-decoration: none;">
+          <svg class="tab-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          <span>User Guide</span>
+        </a>
       </nav>
     </div>
 
@@ -98,9 +142,11 @@
     <!-- NAVBAR RIGHT CONTROLS & PROFILE -->
     <div class="nav-right">
       <div class="sim-speed-widget cc-sim-controls">
-        <button class="btn-sim-ctrl" id="global-play-btn" title="Play Simulation"><i class="fa-solid fa-play"></i></button>
+        <button class="btn-sim-ctrl" id="global-play-btn" title="Play Simulation"><i
+            class="fa-solid fa-play"></i></button>
         <button class="btn-pause-sim btn-sim-ctrl" id="global-pause-btn" title="Pause / Resume">⏸</button>
-        <button class="btn-sim-ctrl" id="global-restart-btn" title="Restart Simulation"><i class="fa-solid fa-rotate-left"></i></button>
+        <button class="btn-sim-ctrl" id="global-restart-btn" title="Restart Simulation"><i
+            class="fa-solid fa-rotate-left"></i></button>
         <span class="cc-ctrl-sep"></span>
         <button class="speed-toggle active" data-speed="1.0">1x</button>
         <button class="speed-toggle" data-speed="2.0">2x</button>
@@ -108,7 +154,8 @@
         <button class="speed-toggle" data-speed="10.0">10x</button>
       </div>
 
-      <button class="btn-theme-toggle" id="global-theme-toggle" data-theme-toggle aria-label="Switch to Light Mode" title="Switch to Light Mode">
+      <button class="btn-theme-toggle" id="global-theme-toggle" data-theme-toggle aria-label="Switch to Light Mode"
+        title="Switch to Light Mode">
         <i class="fa-solid fa-sun theme-toggle-icon"></i>
         <span class="theme-toggle-label">Light</span>
       </button>
@@ -158,24 +205,35 @@
                 </div>
               </div>
 
-              <div class="floating-header-right cc-layer-bar" role="toolbar" aria-label="Warehouse visualization layers">
-                <button class="chip-btn active" id="dash-toggle-grid" data-layer="grid" title="Toggle floor grid">Grid</button>
-                <button class="chip-btn active" id="dash-toggle-trails" data-layer="trails" title="Toggle AMR paths and trails">AMR Trails</button>
-                <button class="chip-btn active" id="dash-toggle-bubbles" data-layer="thoughts" title="Toggle robot thoughts and labels">Robot Thoughts</button>
-                <button class="chip-btn" id="dash-toggle-traffic" data-layer="traffic" title="Toggle live AMR proximity traffic density">Traffic</button>
-                <button class="chip-btn" id="dash-toggle-pick-density" data-layer="pickDensity" title="Toggle pick density heatmap from active/dataset tasks">Pick Density</button>
-                <button class="chip-btn" id="dash-toggle-congestion" data-layer="congestion" title="Toggle corridor congestion heatmap from occupancy grid">Congestion</button>
-                <button class="chip-btn" id="dash-toggle-inventory-density" data-layer="inventoryDensity" title="Toggle rack inventory occupancy density (simulated WMS)">Inventory</button>
+              <div class="floating-header-right cc-layer-bar" role="toolbar"
+                aria-label="Warehouse visualization layers">
+                <button class="chip-btn active" id="dash-toggle-grid" data-layer="grid"
+                  title="Toggle floor grid">Grid</button>
+                <button class="chip-btn active" id="dash-toggle-trails" data-layer="trails"
+                  title="Toggle AMR paths and trails">AMR Trails</button>
+                <button class="chip-btn active" id="dash-toggle-bubbles" data-layer="thoughts"
+                  title="Toggle robot thoughts and labels">Robot Thoughts</button>
+                <button class="chip-btn" id="dash-toggle-traffic" data-layer="traffic"
+                  title="Toggle live AMR proximity traffic density">Traffic</button>
+                <button class="chip-btn" id="dash-toggle-pick-density" data-layer="pickDensity"
+                  title="Toggle pick density heatmap from active/dataset tasks">Pick Density</button>
+                <button class="chip-btn" id="dash-toggle-congestion" data-layer="congestion"
+                  title="Toggle corridor congestion heatmap from occupancy grid">Congestion</button>
+                <button class="chip-btn" id="dash-toggle-inventory-density" data-layer="inventoryDensity"
+                  title="Toggle rack inventory occupancy density (simulated WMS)">Inventory</button>
                 <span class="cc-toolbar-sep"></span>
                 <button class="chip-btn" id="dash-btn-recenter" title="Recenter camera">⟲ Recenter</button>
-                <button class="chip-btn" id="btn-toggle-right-panel" title="Collapse / expand operational intelligence panel"><i class="fa-solid fa-table-columns"></i> Panel</button>
+                <button class="chip-btn" id="btn-toggle-right-panel"
+                  title="Collapse / expand operational intelligence panel"><i class="fa-solid fa-table-columns"></i>
+                  Panel</button>
               </div>
             </div>
 
             <!-- MAP & BABYLON.JS 3D CANVAS -->
             <div class="map-canvas-wrapper" id="dash-canvas-container">
               <canvas id="dashWarehouseCanvas"></canvas>
-              <div id="babylonWarehouse3D" class="babylon-warehouse-host" aria-label="Interactive 3D warehouse digital twin"></div>
+              <div id="babylonWarehouse3D" class="babylon-warehouse-host"
+                aria-label="Interactive 3D warehouse digital twin"></div>
 
               <!-- ACTIVE HEATMAP / LAYER LEGEND -->
               <div class="traffic-legend cc-heatmap-legend" id="dash-traffic-legend" style="display:none;">
@@ -188,7 +246,8 @@
 
               <!-- SUBTLE INTERACTION HINT -->
               <div class="cc-stage-hint" id="cc-stage-hint">
-                <span><i class="fa-solid fa-mouse-pointer"></i> Click AMR, Truck, Picker, Rack, Order, Dock, or Zone to inspect</span>
+                <span><i class="fa-solid fa-mouse-pointer"></i> Click AMR, Truck, Picker, Rack, Order, Dock, or Zone to
+                  inspect</span>
               </div>
 
               <!-- CONTEXTUAL ENTITY INSPECTOR DRAWER (POPULATED ON CLICK) -->
@@ -210,7 +269,8 @@
                   <!-- Populated dynamically when an entity is selected -->
                 </div>
                 <div class="cc-ei-footer" id="ei-footer">
-                  <button class="cc-ei-action-btn" id="ei-focus-btn"><i class="fa-solid fa-crosshairs"></i> Focus Camera</button>
+                  <button class="cc-ei-action-btn" id="ei-focus-btn"><i class="fa-solid fa-crosshairs"></i> Focus
+                    Camera</button>
                 </div>
               </aside>
 
@@ -218,7 +278,10 @@
               <div class="uber-directions-card cc-mission-hud" id="uber-mission-card">
                 <div class="card-dir-header">
                   <div class="dir-icon-badge">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.5">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
                   </div>
                   <div class="dir-meta">
                     <span class="dir-title" id="dir-amr-name">ROBOT_1 (Mission En Route)</span>
@@ -260,7 +323,8 @@
                 <span class="cc-intel-kicker">OPERATIONS</span>
                 <h3>Intelligence Panel</h3>
               </div>
-              <span class="cc-data-mode-pill" id="cc-data-mode-pill" title="Shows live ROS telemetry when connected, or standalone simulation + WMS/YMS/TMS/OMS preview placeholders">STANDALONE</span>
+              <span class="cc-data-mode-pill" id="cc-data-mode-pill"
+                title="Shows live ROS telemetry when connected, or standalone simulation + WMS/YMS/TMS/OMS preview placeholders">STANDALONE</span>
             </div>
 
             <!-- 6 STRUCTURED OPERATIONAL TABS -->
@@ -361,10 +425,14 @@
                   <span class="cc-badge-sim">STATUS</span>
                 </div>
                 <div class="cc-subsystem-grid">
-                  <div class="cc-sub-item"><span class="cc-dot bg-cyan"></span><strong>WMS</strong><span>Sim Placeholder</span></div>
-                  <div class="cc-sub-item"><span class="cc-dot bg-amber"></span><strong>YMS</strong><span>Sim Placeholder</span></div>
-                  <div class="cc-sub-item"><span class="cc-dot bg-purple"></span><strong>TMS</strong><span>Sim Placeholder</span></div>
-                  <div class="cc-sub-item"><span class="cc-dot bg-green"></span><strong>OMS</strong><span>Task Store</span></div>
+                  <div class="cc-sub-item"><span class="cc-dot bg-cyan"></span><strong>WMS</strong><span>Sim
+                      Placeholder</span></div>
+                  <div class="cc-sub-item"><span class="cc-dot bg-amber"></span><strong>YMS</strong><span>Sim
+                      Placeholder</span></div>
+                  <div class="cc-sub-item"><span class="cc-dot bg-purple"></span><strong>TMS</strong><span>Sim
+                      Placeholder</span></div>
+                  <div class="cc-sub-item"><span class="cc-dot bg-green"></span><strong>OMS</strong><span>Task
+                      Store</span></div>
                 </div>
               </div>
             </div>
@@ -397,7 +465,8 @@
                 <span>ACTIVE PICKERS</span>
                 <span class="cc-badge-sim">SIMULATED WMS</span>
               </div>
-              <div class="cc-sim-notice">Simulated picker telemetry placeholder — click any picker to highlight in the 3D warehouse.</div>
+              <div class="cc-sim-notice">Simulated picker telemetry placeholder — click any picker to highlight in the
+                3D warehouse.</div>
               <div class="cc-card-list" id="intel-workforce-list">
                 <!-- Populated dynamically -->
               </div>
@@ -409,7 +478,8 @@
                 <span>INBOUND &amp; OUTBOUND YARD</span>
                 <span class="cc-badge-sim">SIMULATED YMS/TMS</span>
               </div>
-              <div class="cc-sim-notice">Simulated truck &amp; dock schedule placeholder — click any truck or dock to inspect in 3D.</div>
+              <div class="cc-sim-notice">Simulated truck &amp; dock schedule placeholder — click any truck or dock to
+                inspect in 3D.</div>
               <div class="cc-card-list" id="intel-yard-list">
                 <!-- Populated dynamically -->
               </div>
@@ -421,7 +491,8 @@
                 <span>STORAGE &amp; STOCK</span>
                 <span class="cc-badge-sim">SIMULATED WMS</span>
               </div>
-              <div class="cc-sim-notice">Deterministic rack occupancy placeholder — toggle "Inventory" layer in the 3D toolbar to visualize.</div>
+              <div class="cc-sim-notice">Deterministic rack occupancy placeholder — toggle "Inventory" layer in the 3D
+                toolbar to visualize.</div>
               <div class="cc-inv-summary" id="intel-inv-summary"></div>
               <div class="cc-card-list" id="intel-inventory-list">
                 <!-- Populated dynamically -->
@@ -438,10 +509,12 @@
               <div class="cc-tl-left">
                 <button class="cc-tl-btn" id="tl-play-btn" title="Play"><i class="fa-solid fa-play"></i></button>
                 <button class="cc-tl-btn" id="tl-pause-btn" title="Pause"><i class="fa-solid fa-pause"></i></button>
-                <button class="cc-tl-btn" id="tl-restart-btn" title="Restart to 08:00"><i class="fa-solid fa-rotate-left"></i></button>
+                <button class="cc-tl-btn" id="tl-restart-btn" title="Restart to 08:00"><i
+                    class="fa-solid fa-rotate-left"></i></button>
                 <span class="cc-tl-clock mono" id="tl-current-time">10:30 AM</span>
                 <span class="cc-tl-phase" id="tl-active-phase">Order Processing Begins</span>
-                <span class="cc-badge-sim" title="Visual day timeline UI state (not wired to a WMS day simulator)">UI TIMELINE</span>
+                <span class="cc-badge-sim" title="Visual day timeline UI state (not wired to a WMS day simulator)">UI
+                  TIMELINE</span>
               </div>
               <div class="cc-tl-right">
                 <span class="cc-tl-range mono">08:00 — 18:00</span>
@@ -451,12 +524,14 @@
                   <button class="cc-tl-speed" data-speed="5.0">5x</button>
                   <button class="cc-tl-speed" data-speed="10.0">10x</button>
                 </div>
-                <button class="cc-tl-collapse" id="btn-toggle-bottom-dock" title="Collapse / expand bottom dock"><i class="fa-solid fa-chevron-down"></i></button>
+                <button class="cc-tl-collapse" id="btn-toggle-bottom-dock" title="Collapse / expand bottom dock"><i
+                    class="fa-solid fa-chevron-down"></i></button>
               </div>
             </div>
 
             <div class="cc-tl-track-wrap">
-              <input type="range" min="480" max="1080" step="1" value="630" id="timeline-scrubber" class="cc-tl-scrubber" aria-label="Operational day timeline from 08:00 to 18:00" />
+              <input type="range" min="480" max="1080" step="1" value="630" id="timeline-scrubber"
+                class="cc-tl-scrubber" aria-label="Operational day timeline from 08:00 to 18:00" />
               <div class="cc-tl-progress-bar">
                 <div class="cc-tl-progress-fill" id="tl-progress-fill" style="width: 25%;"></div>
               </div>
@@ -496,7 +571,7 @@
     <!-- ================================================================= -->
     <section class="page-view" id="page-map-view">
       <div class="fullmap-container">
-        
+
         <!-- MAP FLOATING CONTROL BAR -->
         <div class="map-floating-bar">
           <div class="bar-group">
@@ -547,11 +622,12 @@
     <!-- ================================================================= -->
     <section class="page-view" id="page-tasks">
       <div class="page-inner-content">
-        
+
         <div class="page-header-row">
           <div>
             <h2 class="page-heading">Tasks <span class="heading-count" id="task-heading-count"></span></h2>
-            <p class="page-subheading">Real-time CBBA auction allocation, multi-phase lifecycle tracking, dwell countdowns, and coordinate dispatch.</p>
+            <p class="page-subheading">Real-time CBBA auction allocation, multi-phase lifecycle tracking, dwell
+              countdowns, and coordinate dispatch.</p>
           </div>
           <div class="header-actions">
             <button class="btn-outline" id="btn-trigger-task-burst">🎲 Generate Random Task (CBBA)</button>
@@ -586,8 +662,12 @@
         <!-- TASK FILTER & SEARCH TOOLBAR -->
         <div class="table-filter-bar">
           <div class="search-input-wrap">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="task-search-input" placeholder="Search by Task ID (e.g. rnd_task_001), Rack, Item, or Assigned AMR..." />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="task-search-input"
+              placeholder="Search by Task ID (e.g. rnd_task_001), Rack, Item, or Assigned AMR..." />
           </div>
           <div class="filter-dropdowns">
             <select class="filter-select" id="task-filter-run">
@@ -613,7 +693,7 @@
               <option value="ALL">All Priorities</option>
               <option value="CRITICAL">Critical Priority (≥80)</option>
               <option value="HIGH">High Priority (60-79)</option>
-              <option value="STANDARD">Standard Priority (<60)</option>
+              <option value="STANDARD">Standard Priority (<60)< /option>
             </select>
             <div class="task-view-toggle">
               <button class="btn-toggle-view active" id="btn-view-table" title="Table View">☰ Table</button>
@@ -659,11 +739,12 @@
     <!-- ================================================================= -->
     <section class="page-view" id="page-statistics">
       <div class="page-inner-content">
-        
+
         <div class="page-header-row">
           <div>
             <h2 class="page-heading">Fleet Analytics & Bottleneck Statistics</h2>
-            <p class="page-subheading">Computed from the compiled desktop dataset and active space-time reservation benchmarks.</p>
+            <p class="page-subheading">Computed from the compiled desktop dataset and active space-time reservation
+              benchmarks.</p>
           </div>
           <div class="header-actions">
             <button class="btn-outline" id="btn-refresh-stats">⟲ Refresh Data</button>
@@ -709,7 +790,7 @@
 
         <!-- HEATMAP & PERFORMANCE CHARTS -->
         <div class="stats-charts-row">
-          
+
           <!-- WAREHOUSE HEATMAP WIDGET -->
           <div class="chart-box">
             <div class="chart-header">
@@ -739,9 +820,11 @@
               <div class="progress-stat-item">
                 <div class="stat-header-line">
                   <span>Direct Delivery (< 500s total mission)</span>
-                  <strong id="stat-pct-fast">76%</strong>
+                      <strong id="stat-pct-fast">76%</strong>
                 </div>
-                <div class="progress-bar-bg"><div class="progress-bar-fill bg-green" id="stat-bar-fast" style="width: 76%"></div></div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill bg-green" id="stat-bar-fast" style="width: 76%"></div>
+                </div>
               </div>
 
               <div class="progress-stat-item">
@@ -749,7 +832,9 @@
                   <span>Cross-Zone Transit (500s – 1200s)</span>
                   <strong id="stat-pct-med">19%</strong>
                 </div>
-                <div class="progress-bar-bg"><div class="progress-bar-fill bg-amber" id="stat-bar-med" style="width: 19%"></div></div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill bg-amber" id="stat-bar-med" style="width: 19%"></div>
+                </div>
               </div>
 
               <div class="progress-stat-item">
@@ -757,7 +842,9 @@
                   <span>Heavy Congestion / Mutex Queue (> 1200s)</span>
                   <strong id="stat-pct-slow">5%</strong>
                 </div>
-                <div class="progress-bar-bg"><div class="progress-bar-fill bg-red" id="stat-bar-slow" style="width: 5%"></div></div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill bg-red" id="stat-bar-slow" style="width: 5%"></div>
+                </div>
               </div>
 
               <div class="battery-health-box">
@@ -781,11 +868,12 @@
     <!-- ================================================================= -->
     <section class="page-view" id="page-logs">
       <div class="page-inner-content">
-        
+
         <div class="page-header-row">
           <div>
             <h2 class="page-heading">Live Multi-Agent Decision & Event Stream</h2>
-            <p class="page-subheading">Decentralized CBBA auctions, 4/4 Quorum verification, WHCA* space-time reservations, Lamport mutex locks, and safety alerts.</p>
+            <p class="page-subheading">Decentralized CBBA auctions, 4/4 Quorum verification, WHCA* space-time
+              reservations, Lamport mutex locks, and safety alerts.</p>
           </div>
           <div class="header-actions">
             <button class="btn-outline" id="btn-stream-toggle">⏸ Pause Stream</button>
@@ -797,8 +885,12 @@
         <!-- LOG FILTER TOOLBAR -->
         <div class="table-filter-bar">
           <div class="search-input-wrap">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="log-search-input" placeholder="Search decisions (e.g. SUBMIT_BID, Quorum, WHCA, Mutex, obstacle)..." />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="log-search-input"
+              placeholder="Search decisions (e.g. SUBMIT_BID, Quorum, WHCA, Mutex, obstacle)..." />
           </div>
           <div class="filter-dropdowns">
             <select class="filter-select" id="log-filter-robot">
@@ -861,386 +953,375 @@
     <!-- 6. REPORTS PAGE                                                   -->
     <!-- ================================================================= -->
     <!-- ================================================================= -->
-<!-- 6. REPORTS PAGE                                                   -->
-<!-- ================================================================= -->
-<section class="page-view" id="page-reports">
+    <!-- 6. REPORTS PAGE                                                   -->
+    <!-- ================================================================= -->
+    <section class="page-view" id="page-reports">
 
-  <div class="reports-page">
+      <div class="reports-page">
 
-    <!-- ===================== REPORT HEADER ===================== -->
-    <div class="reports-header">
+        <!-- ===================== REPORT HEADER ===================== -->
+        <div class="reports-header">
 
-      <div class="reports-title-area">
-        <div class="reports-main-icon">
-          <i class="fa-regular fa-file-lines"></i>
-        </div>
+          <div class="reports-title-area">
+            <div class="reports-main-icon">
+              <i class="fa-regular fa-file-lines"></i>
+            </div>
 
-        <div>
-          <h2>Reports</h2>
-          <p>
-            Comprehensive summaries for warehouse operations,
-            fleet performance and system health.
-          </p>
-        </div>
-      </div>
+            <div>
+              <h2>Reports</h2>
+              <p>
+                Comprehensive summaries for warehouse operations,
+                fleet performance and system health.
+              </p>
+            </div>
+          </div>
 
-      <div class="reports-status-area">
+          <div class="reports-status-area">
 
-        <div class="reports-updated">
-          <i class="fa-regular fa-calendar"></i>
-          <div>
-            <span>Last Updated</span>
-            <strong>Sep 18, 2026&nbsp; • &nbsp;11:00 AM</strong>
+            <div class="reports-updated">
+              <i class="fa-regular fa-calendar"></i>
+              <div>
+                <span>Last Updated</span>
+                <strong>Sep 18, 2026&nbsp; • &nbsp;11:00 AM</strong>
+              </div>
+            </div>
+
+            <div class="reports-online">
+              <span class="online-dot"></span>
+              Operations Active
+            </div>
+
           </div>
         </div>
 
-        <div class="reports-online">
-          <span class="online-dot"></span>
-          Operations Active
+
+        <!-- ===================== REPORT CATEGORIES ===================== -->
+        <div class="report-category-bar">
+
+          <button class="report-category active">
+            <i class="fa-regular fa-file-lines"></i>
+            <span>All Reports</span>
+          </button>
+
+          <button class="report-category">
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Performance</span>
+          </button>
+
+          <button class="report-category">
+            <i class="fa-solid fa-battery-three-quarters"></i>
+            <span>Fleet &amp; Battery</span>
+          </button>
+
+          <button class="report-category">
+            <i class="fa-solid fa-gear"></i>
+            <span>Operations</span>
+          </button>
+
+          <button class="report-category">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Logs &amp; Events</span>
+          </button>
+
+          <button class="report-category">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Diagnostics</span>
+          </button>
+
+        </div>
+
+
+        <!-- ===================== REPORT 1 ===================== -->
+        <div class="modern-report-card report-green">
+
+          <div class="report-card-icon">
+            <i class="fa-solid fa-chart-column"></i>
+          </div>
+
+          <div class="report-card-content">
+
+            <h3>Daily SLA &amp; Order Fulfillment Report</h3>
+
+            <p>
+              Total orders completed, SLA performance,
+              on-time rate and average turnaround time.
+            </p>
+
+            <div class="report-meta">
+              <span class="meta-today">
+                <i class="fa-regular fa-calendar"></i>
+                Today
+              </span>
+
+              <span>
+                <i class="fa-regular fa-clock"></i>
+                08:00 AM
+              </span>
+
+              <span>
+                <i class="fa-regular fa-file"></i>
+                PDF
+              </span>
+            </div>
+
+          </div>
+
+          <div class="report-metrics">
+
+            <div class="report-metric">
+              <i class="fa-solid fa-box"></i>
+              <span>Total Orders</span>
+              <strong>142</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-solid fa-bullseye"></i>
+              <span>On-time SLA</span>
+              <strong>98.6%</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-regular fa-clock"></i>
+              <span>Avg. Turnaround</span>
+              <strong>1m 24s</strong>
+            </div>
+
+          </div>
+
+          <button class="report-download green-download" onclick="alert('Daily SLA Report PDF generation started!')">
+            <i class="fa-solid fa-download"></i>
+            Download PDF
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+
+        </div>
+
+
+        <!-- ===================== REPORT 2 ===================== -->
+        <div class="modern-report-card report-blue">
+
+          <div class="report-card-icon">
+            <i class="fa-solid fa-battery-three-quarters"></i>
+          </div>
+
+          <div class="report-card-content">
+
+            <h3>Battery Health &amp; Inductive Pad Diagnostics</h3>
+
+            <p>
+              Fleet battery cycles, charge levels and pad efficiency.
+              Thermal anomalies (if any).
+            </p>
+
+            <div class="report-meta">
+              <span class="meta-today">
+                <i class="fa-regular fa-calendar"></i>
+                Today
+              </span>
+
+              <span>
+                <i class="fa-regular fa-clock"></i>
+                11:30 PM
+              </span>
+
+              <span>
+                <i class="fa-regular fa-file"></i>
+                PDF
+              </span>
+            </div>
+
+          </div>
+
+          <div class="report-metrics">
+
+            <div class="report-metric">
+              <i class="fa-solid fa-battery-full"></i>
+              <span>Fleet Battery Avg.</span>
+              <strong>99.1%</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-solid fa-bolt"></i>
+              <span>Pad Efficiency</span>
+              <strong>99.1%</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>Thermal Anomalies</span>
+              <strong>0</strong>
+            </div>
+
+          </div>
+
+          <button class="report-download blue-download" onclick="alert('Battery Diagnostics PDF generation started!')">
+            <i class="fa-solid fa-download"></i>
+            Download PDF
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+
+        </div>
+
+
+        <!-- ===================== REPORT 3 ===================== -->
+        <div class="modern-report-card report-orange">
+
+          <div class="report-card-icon">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+
+          <div class="report-card-content">
+
+            <h3>Warehouse Aisle Obstacle &amp; Congestion Log</h3>
+
+            <p>
+              Dynamic blockages, WHCA* reroutes and
+              zero collisions record.
+            </p>
+
+            <div class="report-meta">
+              <span class="meta-today">
+                <i class="fa-regular fa-calendar"></i>
+                Today
+              </span>
+
+              <span>
+                <i class="fa-regular fa-clock"></i>
+                06:00 PM
+              </span>
+
+              <span>
+                <i class="fa-regular fa-file"></i>
+                PDF
+              </span>
+            </div>
+
+          </div>
+
+          <div class="report-metrics">
+
+            <div class="report-metric">
+              <i class="fa-solid fa-cube"></i>
+              <span>Blockages Detected</span>
+              <strong>3</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-solid fa-arrows-to-circle"></i>
+              <span>Reroutes (WHCA*)</span>
+              <strong>3</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-solid fa-shield-halved"></i>
+              <span>Collisions</span>
+              <strong>0</strong>
+            </div>
+
+          </div>
+
+          <button class="report-download orange-download"
+            onclick="alert('Warehouse Congestion Log PDF generation started!')">
+            <i class="fa-solid fa-download"></i>
+            Download PDF
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+
+        </div>
+
+
+        <!-- ===================== REPORT 4 ===================== -->
+        <div class="modern-report-card report-purple">
+
+          <div class="report-card-icon">
+            <i class="fa-regular fa-file-lines"></i>
+          </div>
+
+          <div class="report-card-content">
+
+            <h3>Fleet Performance Summary</h3>
+
+            <p>
+              Robot productivity, utilization, distance travelled
+              and mission status.
+            </p>
+
+            <div class="report-meta">
+              <span class="meta-today">
+                <i class="fa-regular fa-calendar"></i>
+                Today
+              </span>
+
+              <span>
+                <i class="fa-regular fa-clock"></i>
+                12:00 AM
+              </span>
+
+              <span>
+                <i class="fa-regular fa-file"></i>
+                PDF
+              </span>
+            </div>
+
+          </div>
+
+          <div class="report-metrics">
+
+            <div class="report-metric">
+              <i class="fa-solid fa-robot"></i>
+              <span>Active Robots</span>
+              <strong>8 / 8</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-solid fa-chart-pie"></i>
+              <span>Utilization</span>
+              <strong>96.8%</strong>
+            </div>
+
+            <div class="report-metric">
+              <i class="fa-solid fa-location-dot"></i>
+              <span>Distance (Total)</span>
+              <strong>52.4 km</strong>
+            </div>
+
+          </div>
+
+          <button class="report-download purple-download" onclick="alert('Fleet Performance PDF generation started!')">
+            <i class="fa-solid fa-download"></i>
+            Download PDF
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+
+        </div>
+
+
+        <!-- ===================== REPORT FOOTER ===================== -->
+        <div class="reports-footer">
+
+          <div class="reports-footer-info">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>
+              Reports are generated from real-time data and historical logs.
+              All times are in system local time.
+            </span>
+          </div>
+
+          <div class="auto-refresh">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Auto-refresh: 5 min</span>
+
+            <label class="refresh-switch">
+              <input type="checkbox" checked>
+              <span></span>
+            </label>
+          </div>
+
         </div>
 
       </div>
-    </div>
 
-
-    <!-- ===================== REPORT CATEGORIES ===================== -->
-    <div class="report-category-bar">
-
-      <button class="report-category active">
-        <i class="fa-regular fa-file-lines"></i>
-        <span>All Reports</span>
-      </button>
-
-      <button class="report-category">
-        <i class="fa-solid fa-chart-column"></i>
-        <span>Performance</span>
-      </button>
-
-      <button class="report-category">
-        <i class="fa-solid fa-battery-three-quarters"></i>
-        <span>Fleet &amp; Battery</span>
-      </button>
-
-      <button class="report-category">
-        <i class="fa-solid fa-gear"></i>
-        <span>Operations</span>
-      </button>
-
-      <button class="report-category">
-        <i class="fa-solid fa-list-check"></i>
-        <span>Logs &amp; Events</span>
-      </button>
-
-      <button class="report-category">
-        <i class="fa-solid fa-shield-halved"></i>
-        <span>Diagnostics</span>
-      </button>
-
-    </div>
-
-
-    <!-- ===================== REPORT 1 ===================== -->
-    <div class="modern-report-card report-green">
-
-      <div class="report-card-icon">
-        <i class="fa-solid fa-chart-column"></i>
-      </div>
-
-      <div class="report-card-content">
-
-        <h3>Daily SLA &amp; Order Fulfillment Report</h3>
-
-        <p>
-          Total orders completed, SLA performance,
-          on-time rate and average turnaround time.
-        </p>
-
-        <div class="report-meta">
-          <span class="meta-today">
-            <i class="fa-regular fa-calendar"></i>
-            Today
-          </span>
-
-          <span>
-            <i class="fa-regular fa-clock"></i>
-            08:00 AM
-          </span>
-
-          <span>
-            <i class="fa-regular fa-file"></i>
-            PDF
-          </span>
-        </div>
-
-      </div>
-
-      <div class="report-metrics">
-
-        <div class="report-metric">
-          <i class="fa-solid fa-box"></i>
-          <span>Total Orders</span>
-          <strong>142</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-solid fa-bullseye"></i>
-          <span>On-time SLA</span>
-          <strong>98.6%</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-regular fa-clock"></i>
-          <span>Avg. Turnaround</span>
-          <strong>1m 24s</strong>
-        </div>
-
-      </div>
-
-      <button
-        class="report-download green-download"
-        onclick="alert('Daily SLA Report PDF generation started!')"
-      >
-        <i class="fa-solid fa-download"></i>
-        Download PDF
-        <i class="fa-solid fa-chevron-right"></i>
-      </button>
-
-    </div>
-
-
-    <!-- ===================== REPORT 2 ===================== -->
-    <div class="modern-report-card report-blue">
-
-      <div class="report-card-icon">
-        <i class="fa-solid fa-battery-three-quarters"></i>
-      </div>
-
-      <div class="report-card-content">
-
-        <h3>Battery Health &amp; Inductive Pad Diagnostics</h3>
-
-        <p>
-          Fleet battery cycles, charge levels and pad efficiency.
-          Thermal anomalies (if any).
-        </p>
-
-        <div class="report-meta">
-          <span class="meta-today">
-            <i class="fa-regular fa-calendar"></i>
-            Today
-          </span>
-
-          <span>
-            <i class="fa-regular fa-clock"></i>
-            11:30 PM
-          </span>
-
-          <span>
-            <i class="fa-regular fa-file"></i>
-            PDF
-          </span>
-        </div>
-
-      </div>
-
-      <div class="report-metrics">
-
-        <div class="report-metric">
-          <i class="fa-solid fa-battery-full"></i>
-          <span>Fleet Battery Avg.</span>
-          <strong>99.1%</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-solid fa-bolt"></i>
-          <span>Pad Efficiency</span>
-          <strong>99.1%</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>Thermal Anomalies</span>
-          <strong>0</strong>
-        </div>
-
-      </div>
-
-      <button
-        class="report-download blue-download"
-        onclick="alert('Battery Diagnostics PDF generation started!')"
-      >
-        <i class="fa-solid fa-download"></i>
-        Download PDF
-        <i class="fa-solid fa-chevron-right"></i>
-      </button>
-
-    </div>
-
-
-    <!-- ===================== REPORT 3 ===================== -->
-    <div class="modern-report-card report-orange">
-
-      <div class="report-card-icon">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-      </div>
-
-      <div class="report-card-content">
-
-        <h3>Warehouse Aisle Obstacle &amp; Congestion Log</h3>
-
-        <p>
-          Dynamic blockages, WHCA* reroutes and
-          zero collisions record.
-        </p>
-
-        <div class="report-meta">
-          <span class="meta-today">
-            <i class="fa-regular fa-calendar"></i>
-            Today
-          </span>
-
-          <span>
-            <i class="fa-regular fa-clock"></i>
-            06:00 PM
-          </span>
-
-          <span>
-            <i class="fa-regular fa-file"></i>
-            PDF
-          </span>
-        </div>
-
-      </div>
-
-      <div class="report-metrics">
-
-        <div class="report-metric">
-          <i class="fa-solid fa-cube"></i>
-          <span>Blockages Detected</span>
-          <strong>3</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-solid fa-arrows-to-circle"></i>
-          <span>Reroutes (WHCA*)</span>
-          <strong>3</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-solid fa-shield-halved"></i>
-          <span>Collisions</span>
-          <strong>0</strong>
-        </div>
-
-      </div>
-
-      <button
-        class="report-download orange-download"
-        onclick="alert('Warehouse Congestion Log PDF generation started!')"
-      >
-        <i class="fa-solid fa-download"></i>
-        Download PDF
-        <i class="fa-solid fa-chevron-right"></i>
-      </button>
-
-    </div>
-
-
-    <!-- ===================== REPORT 4 ===================== -->
-    <div class="modern-report-card report-purple">
-
-      <div class="report-card-icon">
-        <i class="fa-regular fa-file-lines"></i>
-      </div>
-
-      <div class="report-card-content">
-
-        <h3>Fleet Performance Summary</h3>
-
-        <p>
-          Robot productivity, utilization, distance travelled
-          and mission status.
-        </p>
-
-        <div class="report-meta">
-          <span class="meta-today">
-            <i class="fa-regular fa-calendar"></i>
-            Today
-          </span>
-
-          <span>
-            <i class="fa-regular fa-clock"></i>
-            12:00 AM
-          </span>
-
-          <span>
-            <i class="fa-regular fa-file"></i>
-            PDF
-          </span>
-        </div>
-
-      </div>
-
-      <div class="report-metrics">
-
-        <div class="report-metric">
-          <i class="fa-solid fa-robot"></i>
-          <span>Active Robots</span>
-          <strong>8 / 8</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-solid fa-chart-pie"></i>
-          <span>Utilization</span>
-          <strong>96.8%</strong>
-        </div>
-
-        <div class="report-metric">
-          <i class="fa-solid fa-location-dot"></i>
-          <span>Distance (Total)</span>
-          <strong>52.4 km</strong>
-        </div>
-
-      </div>
-
-      <button
-        class="report-download purple-download"
-        onclick="alert('Fleet Performance PDF generation started!')"
-      >
-        <i class="fa-solid fa-download"></i>
-        Download PDF
-        <i class="fa-solid fa-chevron-right"></i>
-      </button>
-
-    </div>
-
-
-    <!-- ===================== REPORT FOOTER ===================== -->
-    <div class="reports-footer">
-
-      <div class="reports-footer-info">
-        <i class="fa-solid fa-circle-info"></i>
-        <span>
-          Reports are generated from real-time data and historical logs.
-          All times are in system local time.
-        </span>
-      </div>
-
-      <div class="auto-refresh">
-        <i class="fa-solid fa-arrows-rotate"></i>
-        <span>Auto-refresh: 5 min</span>
-
-        <label class="refresh-switch">
-          <input type="checkbox" checked>
-          <span></span>
-        </label>
-      </div>
-
-    </div>
-
-  </div>
-
-</section>
+    </section>
 
   </div>
 
@@ -1259,11 +1340,11 @@
 
       <div class="modal-dialog-body">
         <div class="inspector-grid">
-          
+
           <!-- LEFT: LIVE AMR TELEMETRY METRICS -->
           <div class="inspector-telemetry-col">
             <h4 class="col-heading">Live Telemetry & States</h4>
-            
+
             <div class="telemetry-param-list">
               <div class="param-row">
                 <span class="param-lbl">ROS 2 Namespace:</span>
@@ -1296,7 +1377,8 @@
             </div>
 
             <div class="telemetry-actions">
-              <button class="btn-outline btn-sm w-full" id="insp-btn-returndock">⚡ Order Return to Charging Dock</button>
+              <button class="btn-outline btn-sm w-full" id="insp-btn-returndock">⚡ Order Return to Charging
+                Dock</button>
               <button class="btn-outline-danger btn-sm w-full" id="insp-btn-stop">⚠️ Halt This Robot</button>
             </div>
           </div>
@@ -1331,11 +1413,16 @@
           <div class="form-group">
             <label>Pickup Rack Location</label>
             <select class="form-select" id="newtask-pickup-rack">
-              <option value="RACK_WEST_SOUTH_01" data-x="-19.99" data-y="-17.60">Rack W-01 (West South: X:-19.99, Y:-17.60)</option>
-              <option value="RACK_WEST_NORTH_12" data-x="-19.99" data-y="13.53">Rack W-12 (West North: X:-19.99, Y:13.53)</option>
-              <option value="RACK_EAST_SOUTH_08" data-x="15.67" data-y="-20.65">Rack E-08 (East South: X:15.67, Y:-20.65)</option>
-              <option value="RACK_EAST_NORTH_16" data-x="-15.67" data-y="27.77">Rack W-16 (North Hub: X:-15.67, Y:27.77)</option>
-              <option value="RACK_CENTER_MID_05" data-x="-2.54" data-y="1.01">Rack C-05 (Center Mid: X:-2.54, Y:1.01)</option>
+              <option value="RACK_WEST_SOUTH_01" data-x="-19.99" data-y="-17.60">Rack W-01 (West South: X:-19.99,
+                Y:-17.60)</option>
+              <option value="RACK_WEST_NORTH_12" data-x="-19.99" data-y="13.53">Rack W-12 (West North: X:-19.99,
+                Y:13.53)</option>
+              <option value="RACK_EAST_SOUTH_08" data-x="15.67" data-y="-20.65">Rack E-08 (East South: X:15.67,
+                Y:-20.65)</option>
+              <option value="RACK_EAST_NORTH_16" data-x="-15.67" data-y="27.77">Rack W-16 (North Hub: X:-15.67, Y:27.77)
+              </option>
+              <option value="RACK_CENTER_MID_05" data-x="-2.54" data-y="1.01">Rack C-05 (Center Mid: X:-2.54, Y:1.01)
+              </option>
             </select>
           </div>
           <div class="form-group">
@@ -1348,10 +1435,14 @@
           <div class="form-group">
             <label>Dropoff Dispatch Station & Zone</label>
             <select class="form-select" id="newtask-dropoff-station">
-              <option value="DROPOFF_STATION_A" data-zone="DISPATCH_BAY_1" data-x="-11.35" data-y="-6.11">Station A (Dispatch Bay 1: X:-11.35, Y:-6.11)</option>
-              <option value="DROPOFF_STATION_B" data-zone="DISPATCH_BAY_2" data-x="0.00" data-y="28.79">Station B (Dispatch Bay 2: X:0.00, Y:28.79)</option>
-              <option value="DROPOFF_STATION_C" data-zone="INSPECTION_PAD" data-x="19.99" data-y="19.63">Station C (Inspection Pad: X:19.99, Y:19.63)</option>
-              <option value="DROPOFF_STATION_D" data-zone="ASSEMBLY_STN_1" data-x="0.00" data-y="26.75">Station D (Assembly Station: X:0.00, Y:26.75)</option>
+              <option value="DROPOFF_STATION_A" data-zone="DISPATCH_BAY_1" data-x="-11.35" data-y="-6.11">Station A
+                (Dispatch Bay 1: X:-11.35, Y:-6.11)</option>
+              <option value="DROPOFF_STATION_B" data-zone="DISPATCH_BAY_2" data-x="0.00" data-y="28.79">Station B
+                (Dispatch Bay 2: X:0.00, Y:28.79)</option>
+              <option value="DROPOFF_STATION_C" data-zone="INSPECTION_PAD" data-x="19.99" data-y="19.63">Station C
+                (Inspection Pad: X:19.99, Y:19.63)</option>
+              <option value="DROPOFF_STATION_D" data-zone="ASSEMBLY_STN_1" data-x="0.00" data-y="26.75">Station D
+                (Assembly Station: X:0.00, Y:26.75)</option>
             </select>
           </div>
           <div class="form-group">
@@ -1363,11 +1454,13 @@
         <div class="form-row">
           <div class="form-group">
             <label>Pickup Dwell Time (seconds)</label>
-            <input type="number" class="form-input" id="newtask-dwell-pickup" value="3.0" step="0.5" min="0.5" max="30.0" />
+            <input type="number" class="form-input" id="newtask-dwell-pickup" value="3.0" step="0.5" min="0.5"
+              max="30.0" />
           </div>
           <div class="form-group">
             <label>Dropoff Dwell Time (seconds)</label>
-            <input type="number" class="form-input" id="newtask-dwell-dropoff" value="3.0" step="0.5" min="0.5" max="30.0" />
+            <input type="number" class="form-input" id="newtask-dwell-dropoff" value="3.0" step="0.5" min="0.5"
+              max="30.0" />
           </div>
         </div>
       </div>
@@ -1394,7 +1487,8 @@
         <p style="font-size: 12px; color: #64748b; margin-bottom: 8px;">
           Standard ROS 2 payload matching <code>TaskAnnouncement</code> and <code>/fleet/dashboard_telemetry</code>.
         </p>
-        <pre id="task-json-content" style="background: #0f172a; color: #38bdf8; padding: 14px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; max-height: 380px; overflow-y: auto; line-height: 1.5;"></pre>
+        <pre id="task-json-content"
+          style="background: #0f172a; color: #38bdf8; padding: 14px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; max-height: 380px; overflow-y: auto; line-height: 1.5;"></pre>
       </div>
       <div class="modal-dialog-footer">
         <button class="btn-outline" id="btn-copy-task-json">📋 Copy JSON</button>
@@ -1402,21 +1496,22 @@
       </div>
     </div>
   </div>
- <!-- Babylon.js -->
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <!-- Babylon.js -->
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
 
-<!-- Optional Babylon loaders -->
-<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+  <!-- Optional Babylon loaders -->
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 
-<!-- Theme manager & scalable warehouse layout config -->
-<script src="theme-manager.js?v=cc_v2"></script>
-<script src="warehouse-config.js?v=cc_v2"></script>
+  <!-- Theme manager & scalable warehouse layout config -->
+  <script src="theme-manager.js?v=cc_v2"></script>
+  <script src="warehouse-config.js?v=cc_v2"></script>
 
-<!-- Babylon warehouse digital twin -->
-<script src="warehouse-3d.js?v=cc_v2"></script>
-<script src="app.js?v=cc_v2"></script>
+  <!-- Babylon warehouse digital twin -->
+  <script src="warehouse-3d.js?v=cc_v2"></script>
+  <script src="app.js?v=cc_v2"></script>
 
-<!-- Existing application -->
- 
+  <!-- Existing application -->
+
 </body>
+
 </html>
