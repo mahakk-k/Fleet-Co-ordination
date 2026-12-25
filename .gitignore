@@ -17,5 +17,6 @@ frontend/*.csv
 frontend/collected_datasets_*.csv
 .codex/
 MANUAL_GIT_NOTES.md
+.DS_Store
 
 
