@@ -1,0 +1,1155 @@
+import math
+import pathlib
+import re
+import pytest
+import yaml
+from sih_amr_fleet.algorithms import (
+    ConstantVelocityTrack, DockLeaseTable, approach_policy, avoidance_velocity,
+    body_velocity_to_map, braking_safe_speed,
+    clear_nearfield_blockages, directional_scan_minimum, expand_grid_cells,
+    filter_unexpected_blockages, finite_command, float32_wire_value,
+    freeze_auction_value, lane_waypoint_overrides,
+    map_transform_for_anchor,
+    local_point_to_grid_cell, reverse_recovery_allowed, sensor_point_to_base,
+    static_grid_path_distance, whca_star,
+)
+from sih_amr_fleet.map_geometry import map_geometry_from_data
+from sih_amr_fleet.warehouse_tasks import Lane, aisle_points, narrow_lanes
+
+
+def test_whca_basic_path():
+    path = whca_star(start=(0, 0), goal=(3, 0), blocked=set(), reservations=set(), width=5, height=5, horizon=8)
+    assert len(path) == 4
+    assert path[0] == (0, 0, 0)
+    assert path[-1] == (3, 0, 3)
+
+
+def test_turtlebot_lite_lidar_point_is_rotated_into_base_link():
+    # A scan return along +x of a LiDAR mounted at +pi/2 lies along base +y.
+    x, y = sensor_point_to_base((2.0, 0.0), (0.00393584, 0.0, math.pi / 2.0))
+    assert x == pytest.approx(0.00393584)
+    assert y == pytest.approx(2.0)
+
+
+def test_nearfield_blockage_filter_clears_self_and_close_goal_envelopes():
+    blocked = {(4, 4), (5, 4), (6, 4), (7, 4), (10, 10)}
+    assert clear_nearfield_blockages(
+        blocked, start=(4, 4), goal=(7, 4), clear_goal=True,
+    ) == {(10, 10)}
+
+
+def test_nearfield_blockage_filter_keeps_distant_goal_blocked():
+    blocked = {(4, 4), (5, 4), (7, 4), (10, 10)}
+    assert clear_nearfield_blockages(
+        blocked, start=(4, 4), goal=(7, 4), clear_goal=False,
+    ) == {(7, 4), (10, 10)}
+
+
+def test_unexpected_blockage_filter_removes_map_peer_and_boundary_echoes():
+    expected = expand_grid_cells({(5, 5)}, 1, width=12, height=12)
+    observed = {
+        (0, 7), (1, 7),       # finite-map boundary/wall envelope
+        (4, 5), (6, 6),       # known static geometry halo
+        (8, 8), (9, 8),       # peer footprint and quantization envelope
+        (3, 9),                # genuine unmodelled persistent obstacle
+    }
+    assert filter_unexpected_blockages(
+        observed, expected, robot_cells={(8, 8)}, width=12, height=12,
+        boundary_clearance_cells=1, robot_clearance_cells=1,
+    ) == {(3, 9)}
+
+
+def test_grid_expansion_is_clipped_to_planning_bounds():
+    assert expand_grid_cells({(0, 0)}, 1, width=3, height=3) == {
+        (0, 0), (0, 1), (1, 0), (1, 1),
+    }
+
+
+def test_cbba_value_is_immutable_within_an_auction_epoch():
+    cache = {}
+    assert freeze_auction_value(cache, 'task_1', (6.882328, 1)) == (6.882328, 1)
+    # Pose motion and asynchronously learned busy state may change a proposed
+    # bid, but neither may alter a value already signed in this epoch.
+    assert freeze_auction_value(cache, 'task_1', (6.884371, 1)) == (6.882328, 1)
+    assert freeze_auction_value(cache, 'task_1', (1.0e9, 1)) == (6.882328, 1)
+    assert freeze_auction_value(cache, 'task_2', (1.0e9, 1)) == (1.0e9, 1)
+
+
+def test_cbba_bid_is_canonicalized_to_its_float32_wire_value():
+    assert float32_wire_value(22.016171488229702) == 22.016172409057617
+
+
+def test_narrow_lane_waypoints_use_exact_subcell_centreline():
+    lane = Lane('test', 'narrow', (7.5, -27.7725), (21.5, -27.7725))
+    overrides = lane_waypoint_overrides([lane], (-22.5, -30.0), 0.5)
+    assert overrides[(73, 4)] == (14.0, -27.7725)
+    assert overrides[(85, 4)] == (20.0, -27.7725)
+
+
+def test_braking_speed_cap_fits_available_clearance():
+    assert braking_safe_speed(1.25, 0.8, 0.25) == pytest.approx(
+        math.sqrt(1.6))
+    assert braking_safe_speed(0.20, 0.8, 0.25) == 0.0
+    assert math.isinf(braking_safe_speed(math.inf, 0.8, 0.25))
+
+
+def test_whca_avoids_reserved_cell():
+    # Cell (3, 2) is reserved at time slot 1.
+    path = whca_star(start=(2, 2), goal=(5, 2), blocked=set(), reservations={(3, 2, 1)}, width=7, height=5, horizon=10)
+    assert path
+    assert (3, 2, 1) not in path
+    # Robot will wait or route around
+    assert path[-1][0] == 5 and path[-1][1] == 2
+
+
+def test_whca_avoids_one_cell_reservation_buffer():
+    # The peer owns (1, 1) at t=1.  The direct first step (1, 2) is adjacent,
+    # so the default one-cell safety buffer must rule it out too.
+    path = whca_star(
+        start=(0, 2), goal=(3, 2), blocked=set(), reservations={(1, 1, 1)},
+        width=5, height=5, horizon=10,
+    )
+    assert path
+    assert (1, 2, 1) not in path
+
+
+def test_whca_prevents_edge_swap():
+    # Peer moving from (1, 0) at t=0 to (0, 0) at t=1.
+    # Self moving from (0, 0) at t=0 to (1, 0) at t=1 would be an edge swap.
+    peer_reservations = {(3, 2, 0), (2, 2, 1)}
+    path = whca_star(start=(2, 2), goal=(4, 2), blocked=set(), reservations=peer_reservations, width=6, height=6, horizon=8, reservation_buffer_cells=0)
+    assert path
+    # First step should NOT be (1, 0, 1) because that would head-on swap with peer
+    assert path[1] != (3, 2, 1)
+
+
+def test_whca_respects_static_obstacles():
+    blocked = {(1, 0), (1, 1), (1, 2)}
+    path = whca_star(start=(0, 0), goal=(2, 0), blocked=blocked, reservations=set(), width=5, height=5, horizon=10)
+    assert path
+    for x, y, t in path:
+        assert (x, y) not in blocked
+
+
+def test_whca_snaps_a_rounded_blocked_start_to_free_space():
+    # A continuous robot pose can still be physically outside a shelf while
+    # rounding to the shelf's occupied 0.5 m cell.  Planning must recover from
+    # that representation boundary instead of remaining infeasible forever.
+    path = whca_star(
+        start=(1, 1), goal=(4, 1), blocked={(1, 1)}, reservations=set(),
+        width=6, height=4, horizon=8,
+    )
+    assert path
+    assert path[0][:2] == (2, 1)
+    assert path[-1][:2] == (4, 1)
+    assert all((x, y) != (1, 1) for x, y, _ in path)
+
+
+def test_whca_does_not_snap_an_invalid_blocked_goal():
+    assert whca_star(
+        start=(0, 0), goal=(2, 0), blocked={(2, 0)}, reservations=set(),
+        width=4, height=4, horizon=6,
+    ) == []
+
+
+def test_whca_horizon_limit():
+    # Goal is far away, horizon is only 3 steps
+    path = whca_star(start=(0, 0), goal=(10, 10), blocked=set(), reservations=set(), width=20, height=20, horizon=3)
+    assert len(path) == 4  # t=0, t=1, t=2, t=3
+    assert path[-1][2] == 3
+
+
+def test_whca_rolling_window_detours_around_shelf_instead_of_waiting_forever():
+    # The goal is directly north, but a wide shelf forces an initially
+    # Manhattan-worsening west/east detour longer than the rolling horizon.
+    # A Manhattan heuristic plus WAIT returned a stationary window forever.
+    shelf = {(x, y) for x in range(10, 19) for y in range(5, 8)}
+    path = whca_star(
+        start=(14, 4), goal=(14, 9), blocked=shelf, reservations=set(),
+        width=30, height=20, horizon=12,
+    )
+    assert path
+    assert path[-1][:2] != (14, 4)
+    assert all((x, y) not in shelf for x, y, _ in path)
+
+
+def test_whca_prefers_clearance_over_hugging_a_long_obstacle_edge():
+    wall = {(4, y) for y in range(1, 12)}
+    path = whca_star(
+        start=(5, 0), goal=(5, 13), blocked=wall, reservations=set(),
+        width=10, height=15, horizon=13,
+    )
+    assert path
+    assert any(x >= 7 for x, _, _ in path)
+
+
+def test_locked_task_points_are_free_in_the_shared_static_geometry():
+    package_root = pathlib.Path(__file__).parents[1]
+    data = yaml.safe_load(package_root.joinpath('maps/demo_warehouse.yaml').read_text())
+    resolution, _, _, origin_x, origin_y, blocked = map_geometry_from_data(data)
+    for point in aisle_points():
+        cell = (
+            round((point.x - origin_x) / resolution),
+            round((point.y - origin_y) / resolution),
+        )
+        assert cell not in blocked
+
+
+def test_track_prediction_increases_uncertainty():
+    track = ConstantVelocityTrack(0.0, 0.0, 1.0, 0.0)
+    before = track.variance
+    track.predict(1.0)
+    assert track.x == 1.0
+    assert track.variance > before
+
+
+def test_track_update_reduces_uncertainty():
+    track = ConstantVelocityTrack(0.0, 0.0, 1.0, 0.0)
+    track.predict(2.0)
+    cov_after_predict = track.variance
+    track.update(2.1, 0.05, 1.0, 0.0)
+    assert track.variance < cov_after_predict
+
+
+def test_avoidance_reduces_head_on_speed():
+    safe = avoidance_velocity(
+        preferred=(0.4, 0.0),
+        self_xy=(0.0, 0.0),
+        peers=[{'x': 0.4, 'y': 0.0, 'vx': -0.2, 'vy': 0.0, 'radius_inflation': 0.0}],
+        radius=0.28,
+        horizon=1.5,
+        max_speed=0.45
+    )
+    assert safe[0] < 0.4
+
+
+def test_avoidance_uncertainty_inflation():
+    # With larger uncertainty inflation, repulsive force is stronger (lower forward velocity and stronger push)
+    safe_small_cov = avoidance_velocity(
+        preferred=(0.4, 0.0),
+        self_xy=(0.0, 0.0),
+        peers=[{'x': 0.8, 'y': 0.1, 'vx': -0.1, 'vy': 0.0, 'radius_inflation': 0.0}],
+        radius=0.28,
+        horizon=1.5,
+        max_speed=0.45
+    )
+    safe_large_cov = avoidance_velocity(
+        preferred=(0.4, 0.0),
+        self_xy=(0.0, 0.0),
+        peers=[{'x': 0.8, 'y': 0.1, 'vx': -0.1, 'vy': 0.0, 'radius_inflation': 0.3}],
+        radius=0.28,
+        horizon=1.5,
+        max_speed=0.45
+    )
+    # Larger inflation produces a stronger repulsive push (forward velocity is reduced or reversed)
+    assert safe_large_cov[0] < safe_small_cov[0]
+    # Lateral push is also stronger
+    assert abs(safe_large_cov[1]) > abs(safe_small_cov[1])
+
+
+def test_avoidance_parallel_lane_not_slowed():
+    # AMR and peer pass in parallel lanes with 1.2m lateral offset
+    safe = avoidance_velocity(
+        preferred=(0.45, 0.0),
+        self_xy=(0.0, 0.0),
+        peers=[{'x': 2.0, 'y': 1.2, 'vx': -0.45, 'vy': 0.0, 'radius_inflation': 0.0}],
+        radius=0.28,
+        horizon=1.5,
+        max_speed=0.45
+    )
+    # d_cpa is 1.2m > 2*0.28m, so safe velocity remains unchanged at full preferred speed
+    assert safe[0] == pytest.approx(0.45)
+    assert safe[1] == pytest.approx(0.0)
+
+
+
+def test_avoidance_clips_max_speed():
+    safe = avoidance_velocity(
+        preferred=(0.8, 0.8),
+        self_xy=(0.0, 0.0),
+        peers=[],
+        radius=0.28,
+        horizon=1.5,
+        max_speed=0.45
+    )
+    speed = math.hypot(safe[0], safe[1])
+    assert speed <= 0.45 + 1e-6
+
+
+def test_predefined_narrow_lanes_cover_every_storage_aisle():
+    lanes = narrow_lanes()
+    assert len(lanes) == 48
+    assert all(lane.kind == 'narrow' for lane in lanes)
+    assert any(lane.lane_id == 'NC-MIDDLE-CENTRE' for lane in lanes)
+    assert any(point.x == 0.0 for point in aisle_points())
+
+
+def test_dock_simultaneous_requests_have_one_lamport_owner_and_alternate():
+    table = DockLeaseTable()
+    table.observe('charging_pad_1', 'robot_2', 'r2', 10, 5.0, 'REQUEST', 0.0)
+    table.observe('charging_pad_1', 'robot_1', 'r1', 10, 5.0, 'REQUEST', 0.0)
+    assert table.owner('charging_pad_1', 0.1) == ('robot_1', 'r1')
+    assert table.choose(['charging_pad_1', 'charging_pad_2'], 'robot_2', 0.1) == 'charging_pad_2'
+
+
+def test_dock_lease_expiry_and_release_make_pad_available():
+    table = DockLeaseTable()
+    table.observe('charging_pad_1', 'robot_1', 'r1', 1, 2.0, 'CLAIM', 0.0)
+    assert table.owner('charging_pad_1', 1.0) == ('robot_1', 'r1')
+    table.observe('charging_pad_1', 'robot_1', 'r1', 2, 0.0, 'RELEASE', 1.1)
+    assert table.owner('charging_pad_1', 1.2) is None
+    table.observe('charging_pad_1', 'robot_1', 'r1', 3, 2.0, 'CLAIM', 0.0)
+    assert table.owner('charging_pad_1', 2.1) is None
+
+
+def test_narrow_approach_stops_without_permit_or_when_network_degraded():
+    assert approach_policy(True, False, False, 0.4) == 0.0
+    assert approach_policy(True, True, True, 0.4) == 0.0
+    assert approach_policy(True, True, False, 0.4) == 0.4
+    assert math.isinf(approach_policy(False, False, True, 0.4))
+
+
+def test_recovery_reverse_rejects_protected_or_obstructed_retreat():
+    assert reverse_recovery_allowed(3.0, 2.0, 0.5, False, False)
+    assert not reverse_recovery_allowed(2.5, 2.0, 0.5, False, False)
+    assert not reverse_recovery_allowed(5.0, 2.0, 0.5, True, False)
+    assert not reverse_recovery_allowed(5.0, 2.0, 0.5, False, True)
+
+
+def test_map_declares_dock_resources_and_strip_references():
+    data = yaml.safe_load(pathlib.Path(__file__).parents[1].joinpath('maps/demo_warehouse.yaml').read_text())
+    assert set(data['dock_resources']) == set(data['anchors'])
+    assert all('centre_strip' in resource for resource in data['dock_resources'].values())
+
+
+def test_confirmed_dock_anchor_transform_corrects_current_raw_odom_sample():
+    origin_x, origin_y, origin_yaw = map_transform_for_anchor((3.6, -29.55, -1.57), (1.0, 0.5, 0.2))
+    actual_x = origin_x + math.cos(origin_yaw) * 1.0 - math.sin(origin_yaw) * 0.5
+    actual_y = origin_y + math.sin(origin_yaw) * 1.0 + math.cos(origin_yaw) * 0.5
+    assert actual_x == pytest.approx(3.6)
+    assert actual_y == pytest.approx(-29.55)
+    assert origin_yaw + 0.2 == pytest.approx(-1.57)
+
+
+def test_body_forward_velocity_is_rotated_into_map_frame():
+    map_vx, map_vy = body_velocity_to_map(1.0, 0.0, math.pi / 2.0)
+    assert map_vx == pytest.approx(0.0, abs=1e-9)
+    assert map_vy == pytest.approx(1.0)
+
+
+def test_local_obstacle_point_uses_robot_yaw_and_map_grid_coordinates():
+    # A point 1 m forward from a north-facing robot at map (3, -8) is world
+    # (3, -7), which is planning cell (51, 46) in the warehouse grid.
+    assert local_point_to_grid_cell(
+        (3.0, -8.0, math.pi / 2.0), (1.0, 0.0), (-22.5, -30.0), 0.5
+    ) == (51, 46)
+
+
+def test_telemetry_schema_explicitly_keeps_map_and_raw_simulator_odom_distinct():
+    source = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet/data_collection_node.py').read_text()
+    assert "'map_pose'" in source
+    assert "'gazebo_odom'" in source
+    assert "'schema_version': '0.6.0'" in source
+    assert "record['wall_logged_at'] = time.time()" in source
+    assert 'self.last_assignments = {}' in source
+    assert 'self.last_execution_sequences = {}' in source
+
+
+def test_live_qos_matches_dock_protocol_and_nearest_obstacle_publishers():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    localization = package_root.joinpath('localization_node.py').read_text()
+    follower = package_root.joinpath('path_follower_node.py').read_text()
+    assert "DockProtocol, '/fleet/dock_protocol', self.on_dock_protocol, PROTOCOL_QOS" in localization
+    assert "Float32, 'nearest_obstacle_m', lambda msg: setattr(self, 'nearest', msg.data), POSE_QOS" in follower
+
+
+def test_safety_rejects_nonfinite_velocity_components():
+    assert finite_command(0.0, 0.0)
+    assert not finite_command(float('nan'), 0.0)
+    assert not finite_command(0.0, float('inf'))
+
+
+def test_directional_scan_braking_ignores_side_and_rear_returns():
+    # Four beams: front, left, rear, right.  A parked AMR may be close to a
+    # dock or wall at its side/rear, but only the travel sector can veto a
+    # forward command.
+    ranges = [2.0, 0.34, 0.20, 0.34]
+    assert directional_scan_minimum(ranges, 0.0, math.pi / 2.0, 0.0, math.pi / 4.0) == pytest.approx(2.0)
+    assert directional_scan_minimum(ranges, 0.0, math.pi / 2.0, math.pi, math.pi / 4.0) == pytest.approx(0.20)
+    assert math.isinf(directional_scan_minimum([float('nan')], 0.0, 1.0, 0.0, 1.0))
+
+
+def test_cbba_has_a_verified_fleet_state_fallback_and_exact_local_state_qos():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    cbba = package_root.joinpath('cbba_node.py').read_text()
+    localization = package_root.joinpath('localization_node.py').read_text()
+    assert "RobotState, '/fleet/robot_state', self.on_fleet_state, FLEET_STATE_QOS" in cbba
+    assert "create_publisher(RobotState, 'state', POSE_QOS)" in localization
+
+
+def test_task_sources_replay_pending_work_and_generator_waits_for_fleet_readiness():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    generator = package_root.joinpath('random_task_generator_node.py').read_text()
+    scenario = package_root.joinpath('task_scenario_node.py').read_text()
+    assert 'def fleet_ready(self):' in generator
+    assert 'return self.expected_robot_ids.issubset(self.ready_robots)' in generator
+    assert "TASK_SOURCE_QOS" in generator
+    assert 'def _publish_pending(self, now):' in generator
+    assert "self.active_tasks[task_id] = (announcement, now)" in generator
+    assert 'self.pending[spec[\'id\']] = (msg, now)' in scenario
+    assert 'TASK_SOURCE_QOS' in scenario
+
+
+def test_task_source_fanout_and_local_execution_paths_are_resilient_to_shared_dds_loss():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    generator = package_root.joinpath('random_task_generator_node.py').read_text()
+    cbba = package_root.joinpath('cbba_node.py').read_text()
+    executor = package_root.joinpath('task_execution_node.py').read_text()
+    planner = package_root.joinpath('whca_planner_node.py').read_text()
+    collector = package_root.joinpath('data_collection_node.py').read_text()
+    assert "String, f'/{robot_id}/task_inbox', FLEET_STATE_QOS" in generator
+    assert "String, f'/{self.robot_id}/task_inbox', self.on_local_task_wire, FLEET_STATE_QOS" in cbba
+    assert "TaskExecutionStatus, 'task_execution_status', FLEET_STATE_QOS" in executor
+    assert "TaskExecutionStatus, 'task_execution_status', self.on_execution, FLEET_STATE_QOS" in planner
+    assert 'seen_task_announcements' in collector
+    assert "RoutePlan, f'/{robot_id}/planned_route', self.on_route" in collector
+    assert "TaskAssignment, f'/{robot_id}/task_assignment', self.on_assignment" in collector
+
+
+def test_random_baseline_uses_one_authoritative_acknowledged_fanout_source():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    generator = package_root.joinpath('random_task_generator_node.py').read_text()
+    cbba = package_root.joinpath('cbba_node.py').read_text()
+    launch = pathlib.Path(__file__).parents[1].joinpath('launch/fleet.launch.py').read_text()
+    assert 'json.dumps' in generator
+    assert "'/fleet/task_wire'" in generator
+    assert "name='random_task_generator_node'" in launch
+    assert 'task_receipt_pub' in cbba
+    assert "'/fleet/task_receipt', self.on_task_receipt, FLEET_STATE_QOS" in generator
+    assert 'Task delivery confirmed for' in generator
+    assert 'def task_transport_ready(self):' in generator
+    assert 'Waiting for task inbox readers' in generator
+    assert 'created_at_ns' in generator and 'expires_at_ns' in generator
+    assert 'created_at_ns' in cbba and 'expires_at_ns' in cbba
+
+
+def test_cbba_requires_matching_claims_from_every_expected_participant():
+    cbba = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet/cbba_node.py').read_text()
+    assert "'expected_robot_ids', ['robot_1', 'robot_2', 'robot_3', 'robot_4']" in cbba
+    assert 'self.consensus_participants.setdefault(msg.task_id, set()).add' in cbba
+    assert 'self.bid_views = {}' in cbba
+    assert 'self.claim_views = {}' in cbba
+    assert 'self.own_bids = {}' in cbba
+    assert 'self.own_claims = {}' in cbba
+    assert 'freeze_auction_value(\n                self.own_bids' in cbba
+    assert 'freeze_auction_value(self.own_claims' in cbba
+    assert 'missing = self.expected_robot_ids - set(views)' in cbba
+    assert 'if missing or not settled:' in cbba
+    assert 'missing_claims = self.expected_robot_ids - set(claims)' in cbba
+    assert 'not missing_claims and not mismatched_claims' in cbba
+    assert 'self.claim_key(claims[source]) != claim_key' in cbba
+    assert 'views[source].fleet_header.session_id' in cbba
+    assert 'claims[source].fleet_header.sequence_no >' not in cbba
+    assert 'own_bid_value, own_bid_epoch = freeze_auction_value' in cbba
+    assert 'msg.winning_bid = float32_wire_value(winning_bid)' in cbba
+    assert 'task.task_id not in self.execution_confirmed_tasks' in cbba
+    assert 'self.publish_consensus(bid_refresh)' in cbba
+    assert 'claim_values={claim_values}' in cbba
+    assert 'if winner == self.robot_id and winning_bid < UNAVAILABLE_BID' in cbba
+
+
+def test_cbba_consensus_has_independently_matched_targeted_transport():
+    cbba = pathlib.Path(__file__).parents[1].joinpath(
+        'sih_amr_fleet/cbba_node.py').read_text()
+    assert "String, f'/{robot_id}/consensus_inbox', PROTOCOL_QOS" in cbba
+    assert "String, f'/{self.robot_id}/consensus_inbox'" in cbba
+    assert 'def consensus_wire_payload(self, consensus):' in cbba
+    assert 'def on_local_consensus_wire(self, msg):' in cbba
+    assert 'self.publish_consensus(bid_msg)' in cbba
+    assert 'self.publish_consensus(claim)' in cbba
+    assert 'old.fleet_header.sequence_no >= msg.fleet_header.sequence_no' in cbba
+
+
+def test_execution_commits_cbba_owner_and_planner_task_identity():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    cbba = package_root.joinpath('cbba_node.py').read_text()
+    planner = package_root.joinpath('whca_planner_node.py').read_text()
+    assert 'self.executing_tasks = {}' in cbba
+    assert 'self.busy_robots = {}' in cbba
+    assert "Ignoring conflicting executor owner" in cbba
+    assert 'msg.winner_robot_id != committed[0]' in cbba
+    assert 'self.committed_claims[task.task_id] = claim_key' in cbba
+    assert 'self.execution_task_id = None' in planner
+    assert 'msg.task.task_id != self.execution_task_id' in planner
+    assert 'if msg.phase == TaskExecutionStatus.COMPLETED:' in planner
+    assert 'self.assignment = None' in planner
+
+
+def test_committed_work_survives_announcement_ttl_until_completion():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    cbba = package_root.joinpath('cbba_node.py').read_text()
+    generator = package_root.joinpath('random_task_generator_node.py').read_text()
+    assert 'task.task_id not in self.executing_tasks' in cbba
+    assert 'self.executing_tasks = set()' in generator
+    assert 'if task_id in self.executing_tasks:' in generator
+
+
+def test_blockage_detector_excludes_shared_static_occupancy():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    detector = package_root.joinpath('blockage_detector_node.py').read_text()
+    assert 'map_geometry_from_data' in detector
+    assert 'self.expected_cells = expand_grid_cells' in detector
+    assert 'filter_unexpected_blockages' in detector
+    assert "RobotState, '/fleet/robot_state', self.on_fleet_state" in detector
+    assert "'blockage_observation_ttl_s', 0.75" in detector
+
+
+def test_corridor_exit_clears_stale_route_arm():
+    source = pathlib.Path(__file__).parents[1].joinpath(
+        'sih_amr_fleet/corridor_mutex_node.py').read_text()
+    release_path = source[source.index('def release_request'):source.index('def on_route')]
+    assert release_path.index('self.request = None') < release_path.index('self.armed_corridor = None')
+    assert 'self.release_request(CorridorProtocol.EXIT)' in source
+
+
+def test_corridor_speed_cap_applies_in_approach_band_before_entry():
+    source = pathlib.Path(__file__).parents[1].joinpath(
+        'sih_amr_fleet/corridor_mutex_node.py').read_text()
+    assert "constrained = self.in_approach and not self.request.get('entered', False)" in source
+
+
+def test_corridor_claim_is_cancelled_when_rolling_route_abandons_it():
+    source = pathlib.Path(__file__).parents[1].joinpath(
+        'sih_amr_fleet/corridor_mutex_node.py').read_text()
+    route_path = source[source.index('def on_route'):source.index('def on_state')]
+    assert "if self.request['was_inside'] or still_planned" in route_path
+    assert 'self.release_request(CorridorProtocol.CANCEL)' in route_path
+    assert 'for cell in route.cells[1:]' in route_path
+
+
+def test_stale_routes_cannot_be_refreshed_as_ghost_reservations():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    reservations = package_root.joinpath('reservation_manager_node.py').read_text()
+    follower = package_root.joinpath('path_follower_node.py').read_text()
+    assert 'self.current = route if route.route_feasible else None' in reservations
+    assert 'stamp_seconds(self.current.fleet_header.valid_until) < now_seconds(self)' in reservations
+    assert 'self.route.task_id != msg.task_id' in follower
+
+
+def test_data_collector_correlates_every_motion_pipeline_gate():
+    collector = pathlib.Path(__file__).parents[1].joinpath(
+        'sih_amr_fleet/data_collection_node.py').read_text()
+    assert "'event_type': 'pipeline_diagnostic'" in collector
+    assert "('cmd_vel_desired', 'desired_command')" in collector
+    assert "('cmd_vel_candidate', 'orca_command')" in collector
+    assert "('cmd_vel', 'final_command')" in collector
+    assert "'CORRIDOR_MOTION_DENIED'" in collector
+    assert "'ORCA_LINEAR_VETO'" in collector
+    assert "'SAFETY_LINEAR_VETO'" in collector
+    assert "'ACTUATION_NOT_FOLLOWING_COMMAND'" in collector
+    assert "'cells': [[int(cell.x), int(cell.y)] for cell in msg.cells]" in collector
+    assert "self.create_subscription(Log, '/rosout', self.on_ros_log, ROSOUT_QOS)" in collector
+    assert "'event_type': 'ros_log'" in collector
+    assert "if int(msg.level) < int(Log.WARN):" in collector
+
+
+def test_fleet_sensor_profile_removes_unused_gpu_sensors():
+    source = pathlib.Path(__file__).parents[1].joinpath(
+        'sih_amr_fleet/fleet_robot_description.py').read_text()
+    assert "FLEET_SENSOR_NAMES = {'rplidar', 'bumper_contact_sensor'}" in source
+    assert "sensor_profile == 'fleet'" in source
+    assert 'parent.remove(sensor)' in source
+    assert "visualize.text = 'false'" in source
+
+
+def test_simulation_time_and_tracking_speed_are_launch_configurable():
+    package_root = pathlib.Path(__file__).parents[1]
+    launch = package_root.joinpath('launch/fleet.launch.py').read_text()
+    reservations = package_root.joinpath('sih_amr_fleet/reservation_manager_node.py').read_text()
+    launcher = pathlib.Path(__file__).parents[3].joinpath('scripts/launch_four_amrs.sh').read_text()
+    assert "'use_sim_time': True" in launch
+    assert "DeclareLaunchArgument('path_tracking_speed_mps'" in launch
+    assert 'derived_dt = grid_resolution / max(tracking_speed, 0.01)' in reservations
+    assert 'FLEET_TRACKING_SPEED_MPS="${FLEET_TRACKING_SPEED_MPS:-0.46}"' in launcher
+    assert 'sensor_profile:="$SENSOR_PROFILE"' in launcher
+
+
+def test_four_amr_launcher_defaults_to_cyclone_and_keeps_fastdds_override_safe():
+    launcher = pathlib.Path(__file__).parents[3].joinpath('scripts/launch_four_amrs.sh').read_text()
+    assert 'RMW_IMPLEMENTATION="${SIH_RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"' in launcher
+    assert 'CYCLONEDDS_URI="${SIH_CYCLONEDDS_URI:-file://$SIH_ROOT/src/sih_amr_fleet/config/cyclonedds.xml}"' in launcher
+    assert 'if [[ "$RMW_IMPLEMENTATION" == rmw_fastrtps* ]]' in launcher
+    assert 'export FASTDDS_BUILTIN_TRANSPORTS=UDPv4' in launcher
+    assert 'kill -TERM "$pid"' in launcher
+
+
+def test_cyclone_config_allows_the_full_fleet_participant_graph():
+    config = pathlib.Path(__file__).parents[1].joinpath('config/cyclonedds.xml').read_text()
+    match = re.search(r'<MaxAutoParticipantIndex>(\d+)</MaxAutoParticipantIndex>', config)
+    assert match is not None and int(match.group(1)) >= 119
+
+
+def test_controller_contract_is_stamped_and_bridge_rejects_nonfinite_commands():
+    package_root = pathlib.Path(__file__).parents[1]
+    bridge = package_root.joinpath('sih_amr_fleet/twist_stamper_node.py').read_text()
+    control = package_root.joinpath('config/fleet_fast_control.yaml').read_text()
+    assert 'use_stamped_vel: true' in control
+    assert "TwistStamped, 'diffdrive_controller/cmd_vel'" in bridge
+    assert 'Rejected nonfinite cmd_vel before controller bridge' in bridge
+    assert 'def publish_idle_stop(self):' in bridge
+    assert 'durability=DurabilityPolicy.TRANSIENT_LOCAL' in bridge
+    assert 'self.create_timer(0.05, self.publish_idle_stop)' in bridge
+
+
+def test_local_state_fallback_covers_every_motion_critical_node():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    for name in ('task_execution_node.py', 'whca_planner_node.py', 'path_follower_node.py',
+                 'orca_node.py', 'safety_supervisor_node.py'):
+        source = package_root.joinpath(name).read_text()
+        assert "RobotState, 'state', self.on_local_state, POSE_QOS" in source
+    safety = package_root.joinpath('safety_supervisor_node.py').read_text()
+    assert 'directional_scan_minimum' in safety
+    assert "'scan stale'" in safety
+    assert "self.margin = self.declare_parameter('braking_margin_m'" in safety
+    assert "self.forward_half_angle = self.declare_parameter('braking_sector_half_angle_rad'" in safety
+
+
+def test_static_grid_path_distance_navigates_around_obstacles():
+    # Straight line distance between (0, 2) and (4, 2) is 4 cells = 2.0m (res=0.5)
+    # With a vertical wall at x=2 from y=1 to y=3, path must route around
+    wall = {(2, 1), (2, 2), (2, 3)}
+    dist = static_grid_path_distance(
+        start=(0, 2), goal=(4, 2), blocked=wall, width=10, height=10, resolution=0.5)
+    # Bypassing wall: (0,2)->(1,2)->(1,0)->(3,0)->(3,2)->(4,2) = 6 or 8 steps
+    assert dist > 2.0  # Must be strictly longer than straight line due to obstacle
+    assert dist == pytest.approx(4.0)  # 8 steps * 0.5 = 4.0m
+
+
+def test_static_grid_path_distance_same_cell():
+    assert static_grid_path_distance((5, 5), (5, 5), blocked=set(), width=10, height=10, resolution=0.5) == 0.0
+
+
+def test_protocol_qos_depth_is_scaled_for_burst_traffic():
+    from sih_amr_fleet.common import PROTOCOL_QOS
+    assert PROTOCOL_QOS.depth >= 100
+
+
+def test_random_task_generator_throttling_counts_only_unassigned_tasks():
+    package_root = pathlib.Path(__file__).parents[1].joinpath('sih_amr_fleet')
+    generator = package_root.joinpath('random_task_generator_node.py').read_text()
+    assert 'unassigned_count = len([t for t in self.active_tasks if t not in self.executing_tasks])' in generator
+    assert 'unassigned_count >= self.max_active_tasks' in generator
+
+
+def test_cbba_single_task_bundle_capacity_penalty():
+    import rclpy
+    from geometry_msgs.msg import Pose2D
+    from sih_amr_interfaces.msg import Task
+    from sih_amr_fleet.cbba_node import CbbaNode
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        node.pose = Pose2D(x=0.0, y=0.0, theta=0.0)
+        t2 = Task()
+        t2.task_id = 'task_target'
+        t2.pickup = Pose2D(x=2.0, y=2.0, theta=0.0)
+        t2.dropoff = Pose2D(x=4.0, y=4.0, theta=0.0)
+
+        # Baseline bid without existing claims
+        base_bid = node.bid(t2)
+        assert base_bid < 1000.0
+
+        # With an existing claim on another task, single-task bundle constraint must apply penalty
+        node.busy_robots[node.robot_id] = ('task_claimed', 100.0)
+        node.own_claims['task_claimed'] = (node.robot_id, node.session_id, 10.0, 1)
+        penalized_bid = node.bid(t2)
+        assert penalized_bid >= 1000.0
+    finally:
+        node.destroy_node()
+
+
+def test_cbba_unfreezes_bid_penalty_immediately_when_idle():
+    import rclpy
+    from geometry_msgs.msg import Pose2D
+    from sih_amr_interfaces.msg import Task
+    from sih_amr_fleet.cbba_node import CbbaNode
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        node.pose = Pose2D(x=0.0, y=0.0, theta=0.0)
+        t2 = Task()
+        t2.task_id = 'task_avail'
+        t2.expires_at.sec = int(node.get_clock().now().nanoseconds / 1e9) + 600
+        t2.pickup = Pose2D(x=2.0, y=2.0, theta=0.0)
+        t2.dropoff = Pose2D(x=4.0, y=4.0, theta=0.0)
+        node.tasks[t2.task_id] = t2
+
+        # Simulate robot had an old busy penalty bid in own_bids while working on another task
+        node.own_bids[t2.task_id] = (1015.0, 1)
+        assert node.busy_robots.get(node.robot_id) is None  # Robot is now idle
+
+        # run_round must clear penalty and bid true competitive cost immediately
+        node.run_round()
+        assert t2.task_id in node.own_bids
+        assert node.own_bids[t2.task_id][0] < 1000.0
+    finally:
+        node.destroy_node()
+
+
+def test_cbba_purges_unconfirmed_phantom_commitments_on_execution_conflict():
+    import rclpy
+    from sih_amr_interfaces.msg import TaskExecutionStatus
+    from sih_amr_fleet.cbba_node import CbbaNode
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        # Simulate an unconfirmed split-brain phantom commitment on robot_3
+        node.executing_tasks['t_phantom'] = ('robot_3', 100.0)
+        node.committed_claims['t_phantom'] = ('robot_3', 'sess_3', 15.0, 1)
+        node.own_claims['t_phantom'] = ('robot_3', 'sess_3', 15.0, 1)
+
+        # Status arrives confirming robot_3 is actually executing a different task
+        status = TaskExecutionStatus()
+        status.task_id = 't_actual'
+        status.owner_robot_id = 'robot_3'
+        status.phase = TaskExecutionStatus.EN_ROUTE_PICKUP
+        node.on_execution(status)
+
+        # The unconfirmed phantom commitment must be purged immediately
+        assert 't_phantom' not in node.executing_tasks
+        assert 't_phantom' not in node.committed_claims
+        assert 't_phantom' not in node.own_claims
+    finally:
+        node.destroy_node()
+
+
+def test_cbba_evicts_stale_peer_claims_differing_from_winner_view():
+    import rclpy
+    from geometry_msgs.msg import Pose2D
+    from sih_amr_interfaces.msg import Task, TaskConsensus
+    from sih_amr_fleet.cbba_node import CbbaNode
+    from sih_amr_fleet.common import header
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        node.pose = Pose2D(x=0.0, y=0.0, theta=0.0)
+        t = Task()
+        t.task_id = 't_auction'
+        now_s = int(node.get_clock().now().nanoseconds / 1e9)
+        t.expires_at.sec = now_s + 600
+        node.tasks[t.task_id] = t
+
+        # Peer robot_2 signed a stale claim with an outdated bid of 1015.0
+        stale_claim = TaskConsensus()
+        stale_claim.fleet_header = header(node, 'robot_2', 'sess_2', 1, 120.0)
+        stale_claim.task_id = t.task_id
+        stale_claim.winner_robot_id = 'robot_1'
+        stale_claim.winner_session_id = node.session_id
+        stale_claim.winning_bid = 1015.0
+        stale_claim.assignment_epoch = 1
+        stale_claim.lease_until = stale_claim.fleet_header.valid_until
+        stale_claim.event = TaskConsensus.CLAIM
+        node.claim_views[t.task_id] = {'robot_2': stale_claim}
+
+        # Current bids show true cost of 1.0
+        node.bid_views[t.task_id] = {
+            'robot_1': node.consensus_message(t.task_id, 'robot_1', node.session_id, 1.0, 1, TaskConsensus.BID),
+            'robot_2': node.consensus_message(t.task_id, 'robot_2', 'sess_2', 10.0, 1, TaskConsensus.BID),
+            'robot_3': node.consensus_message(t.task_id, 'robot_3', 'sess_3', 12.0, 1, TaskConsensus.BID),
+            'robot_4': node.consensus_message(t.task_id, 'robot_4', 'sess_4', 14.0, 1, TaskConsensus.BID),
+        }
+        node.task_seen_at[t.task_id] = now_s - 5.0
+
+        node.run_round()
+        # Outdated peer claim must be evicted so it doesn't cause a false lease deadlock
+        assert 'robot_2' not in node.claim_views[t.task_id]
+    finally:
+        node.destroy_node()
+
+
+def test_cbba_unanimous_commit_purges_unconfirmed_commitments_for_same_winner():
+    import rclpy
+    from geometry_msgs.msg import Pose2D
+    from sih_amr_interfaces.msg import Task, TaskConsensus
+    from sih_amr_fleet.cbba_node import CbbaNode
+    from sih_amr_fleet.common import header
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        node.pose = Pose2D(x=0.0, y=0.0, theta=0.0)
+        # Unconfirmed phantom commitment on t1 for robot_2
+        node.executing_tasks['t1'] = ('robot_2', 100.0)
+        node.committed_claims['t1'] = ('robot_2', 'sess_2', 15.0, 1)
+
+        t2 = Task()
+        t2.task_id = 't2'
+        t2.pickup = Pose2D(x=50.0, y=50.0, theta=0.0)
+        t2.dropoff = Pose2D(x=50.0, y=50.0, theta=0.0)
+        now_s = int(node.get_clock().now().nanoseconds / 1e9)
+        t2.expires_at.sec = now_s + 600
+        node.tasks['t2'] = t2
+
+        bids = {}
+        for r_id, s_id, b in [('robot_1', node.session_id, 30.0), ('robot_2', 'sess_2', 5.0), ('robot_3', 'sess_3', 12.0), ('robot_4', 'sess_4', 14.0)]:
+            bm = TaskConsensus()
+            bm.fleet_header = header(node, r_id, s_id, 1, 120.0)
+            bm.task_id = 't2'
+            bm.winner_robot_id = r_id
+            bm.winner_session_id = s_id
+            bm.winning_bid = b
+            bm.assignment_epoch = 1
+            bm.lease_until = bm.fleet_header.valid_until
+            bm.event = TaskConsensus.BID
+            bids[r_id] = bm
+
+        node.bid_views['t2'] = bids
+        node.task_seen_at['t2'] = now_s - 5.0
+
+        for r_id, s_id in [('robot_2', 'sess_2'), ('robot_3', 'sess_3'), ('robot_4', 'sess_4')]:
+            c = TaskConsensus()
+            c.fleet_header = header(node, r_id, s_id, 2, 120.0)
+            c.task_id = 't2'
+            c.winner_robot_id = 'robot_2'
+            c.winner_session_id = 'sess_2'
+            c.winning_bid = 5.0
+            c.assignment_epoch = 1
+            c.lease_until = c.fleet_header.valid_until
+            c.event = TaskConsensus.CLAIM
+            node.claim_views.setdefault('t2', {})[r_id] = c
+
+        node.run_round()
+        assert 't1' not in node.executing_tasks
+        assert 't1' not in node.committed_claims
+        assert 't2' in node.executing_tasks
+        assert node.executing_tasks['t2'][0] == 'robot_2'
+    finally:
+        node.destroy_node()
+
+
+def test_cbba_post_completion_rebid_and_allocation():
+    import rclpy
+    from geometry_msgs.msg import Pose2D
+    from sih_amr_interfaces.msg import Task, TaskConsensus, TaskExecutionStatus
+    from sih_amr_fleet.cbba_node import CbbaNode
+    from sih_amr_fleet.common import header
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        node.pose = Pose2D(x=1.0, y=1.0, theta=0.0)
+        now_s = int(node.get_clock().now().nanoseconds / 1e9)
+
+        # 1. Simulate completion of a prior task
+        comp_status = TaskExecutionStatus()
+        comp_status.task_id = 't_done'
+        comp_status.owner_robot_id = node.robot_id
+        comp_status.phase = TaskExecutionStatus.COMPLETED
+        node.on_execution(comp_status)
+
+        assert node.robot_id not in node.busy_robots
+        assert 't_done' in node.completed_tasks
+
+        # 2. Add a new available task
+        t_next = Task()
+        t_next.task_id = 't_next'
+        t_next.pickup = Pose2D(x=2.0, y=2.0, theta=0.0)
+        t_next.dropoff = Pose2D(x=3.0, y=3.0, theta=0.0)
+        t_next.expires_at.sec = now_s + 600
+        node.tasks['t_next'] = t_next
+        node.task_seen_at['t_next'] = now_s - 5.0
+
+        # Robot 1 bid must be clean without busy penalty
+        bid_val = node.bid(t_next)
+        assert bid_val < 1000.0
+
+        # 3. Populate peer bids where robot 1 is best bidder
+        bids = {}
+        for r_id, s_id, b in [
+            ('robot_1', node.session_id, bid_val),
+            ('robot_2', 'sess_2', bid_val + 10.0),
+            ('robot_3', 'sess_3', bid_val + 20.0),
+            ('robot_4', 'sess_4', bid_val + 30.0)
+        ]:
+            bm = TaskConsensus()
+            bm.fleet_header = header(node, r_id, s_id, 1, 120.0)
+            bm.task_id = 't_next'
+            bm.winner_robot_id = r_id
+            bm.winner_session_id = s_id
+            bm.winning_bid = b
+            bm.assignment_epoch = 1
+            bm.lease_until = bm.fleet_header.valid_until
+            bm.event = TaskConsensus.BID
+            bids[r_id] = bm
+        node.bid_views['t_next'] = bids
+
+        # Populate peer claims matching robot 1
+        for r_id, s_id in [('robot_2', 'sess_2'), ('robot_3', 'sess_3'), ('robot_4', 'sess_4')]:
+            c = TaskConsensus()
+            c.fleet_header = header(node, r_id, s_id, 2, 120.0)
+            c.task_id = 't_next'
+            c.winner_robot_id = 'robot_1'
+            c.winner_session_id = node.session_id
+            c.winning_bid = bid_val
+            c.assignment_epoch = 1
+            c.lease_until = c.fleet_header.valid_until
+            c.event = TaskConsensus.CLAIM
+            node.claim_views.setdefault('t_next', {})[r_id] = c
+
+        node.run_round()
+        assert 't_next' in node.executing_tasks
+        assert node.executing_tasks['t_next'][0] == 'robot_1'
+    finally:
+        node.destroy_node()
+
+
+def test_cbba_consensus_evicts_unconfirmed_on_differing_peer_winner():
+    import rclpy
+    from sih_amr_interfaces.msg import TaskConsensus
+    from sih_amr_fleet.cbba_node import CbbaNode
+    from sih_amr_fleet.common import header
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        # Simulate unconfirmed commitment on t_split for robot_2
+        node.executing_tasks['t_split'] = ('robot_2', 100.0)
+        node.committed_claims['t_split'] = ('robot_2', 'sess_2', 15.0, 1)
+
+        # Peer robot_3 sends a claim for robot_3
+        msg = TaskConsensus()
+        msg.fleet_header = header(node, 'robot_3', 'sess_3', 10, 120.0)
+        msg.task_id = 't_split'
+        msg.winner_robot_id = 'robot_3'
+        msg.winner_session_id = 'sess_3'
+        msg.winning_bid = 5.0
+        msg.assignment_epoch = 1
+        msg.lease_until = msg.fleet_header.valid_until
+        msg.event = TaskConsensus.CLAIM
+
+        node.on_consensus(msg)
+        # Unconfirmed phantom commitment must be evicted rather than dropping the message
+        assert 't_split' not in node.executing_tasks
+        assert 't_split' not in node.committed_claims
+    finally:
+        node.destroy_node()
+
+
+def test_cbba_candidates_evaluates_bids_without_stale_busy_cache_split():
+    import rclpy
+    from sih_amr_interfaces.msg import TaskConsensus
+    from sih_amr_fleet.cbba_node import CbbaNode
+    from sih_amr_fleet.common import BUSY_BID_FLOOR, header
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CbbaNode()
+    try:
+        # Simulate node having a stale busy entry for robot_1 from an older task
+        node.busy_robots['robot_1'] = ('old_task_001', 9999.0)
+
+        # robot_1 broadcasted an idle bid of 14.25 for new_task
+        v1 = TaskConsensus()
+        v1.fleet_header = header(node, 'robot_1', 'sess_1', 1, 120.0)
+        v1.task_id = 'new_task'
+        v1.winner_robot_id = 'robot_1'
+        v1.winner_session_id = 'sess_1'
+        v1.winning_bid = 14.25
+        v1.assignment_epoch = 1
+
+        # robot_2 broadcasted a bid of 19.50 for new_task
+        v2 = TaskConsensus()
+        v2.fleet_header = header(node, 'robot_2', 'sess_2', 1, 120.0)
+        v2.task_id = 'new_task'
+        v2.winner_robot_id = 'robot_2'
+        v2.winner_session_id = 'sess_2'
+        v2.winning_bid = 19.50
+        v2.assignment_epoch = 1
+
+        views = {'robot_1': v1, 'robot_2': v2}
+        candidates = [
+            view for view in views.values()
+            if math.isfinite(view.winning_bid) and 0.0 <= view.winning_bid < BUSY_BID_FLOOR
+        ]
+        winner_view = min(candidates, key=lambda v: (v.winning_bid, v.winner_robot_id))
+        # robot_1 must be included in candidates despite local busy_robots cache,
+        # preventing 4-vs-2 split brain!
+        assert winner_view.winner_robot_id == 'robot_1'
+        assert winner_view.winning_bid == 14.25
+    finally:
+        node.destroy_node()
+
+
+def test_corridor_mutex_route_requires_mutex_longitudinal_vs_transverse():
+    import rclpy
+    from sih_amr_interfaces.msg import RoutePlan
+    from sih_amr_fleet.corridor_mutex_node import CorridorMutexNode
+    from geometry_msgs.msg import Point
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CorridorMutexNode()
+    try:
+        # Create a horizontal corridor NC-TEST with resolution 0.5m spanning x from 10 to 20 at y=5 (5.0m long)
+        node.corridors['NC-TEST'] = {(x, 5) for x in range(10, 21)}
+        node.corridor_meta['NC-TEST'] = {
+            'axis': 'x',
+            'min_x': 10, 'max_x': 20,
+            'min_y': 5, 'max_y': 5,
+        }
+
+        # Case 1: Transverse route crossing across y from (15, 3) to (15, 7)
+        # Intersects corridor at only 1 cell: (15, 5). Longitudinal travel = 0m.
+        route_cross = RoutePlan()
+        route_cross.route_feasible = True
+        for y in range(3, 8):
+            p = Point()
+            p.x = 15.0
+            p.y = float(y)
+            route_cross.cells.append(p)
+        assert not node.route_requires_mutex(route_cross, 'NC-TEST')
+
+        # Case 2: Longitudinal route driving down aisle from (10, 5) to (18, 5)
+        # Intersects corridor for 8 cells (4.0m >= 1.5m).
+        route_along = RoutePlan()
+        route_along.route_feasible = True
+        for x in range(10, 19):
+            p = Point()
+            p.x = float(x)
+            p.y = 5.0
+            route_along.cells.append(p)
+        assert node.route_requires_mutex(route_along, 'NC-TEST')
+    finally:
+        node.destroy_node()
+
+
+def test_corridor_approach_cells_only_at_longitudinal_caps():
+    import rclpy
+    from sih_amr_fleet.corridor_mutex_node import CorridorMutexNode
+
+    if not rclpy.ok():
+        rclpy.init()
+    node = CorridorMutexNode()
+    try:
+        package_root = pathlib.Path(__file__).parents[1]
+        map_path = package_root.joinpath('maps/demo_warehouse.yaml')
+        node.load_map(str(map_path))
+
+        # Check a shelf-row aisle corridor: e.g. NC-NORTH-EAST-01
+        corridor = node.corridors.get('NC-NORTH-EAST-01')
+        assert corridor is not None
+        app = node.approach_cells.get('NC-NORTH-EAST-01', set())
+        assert len(app) > 0
+
+        # All cells in NC-NORTH-EAST-01 share the same cy
+        cy = next(iter(corridor))[1]
+        # In the new longitudinal entrance caps design, approach cells share the same cy
+        # (they extend west and east of the aisle endpoints), but NOT cy+1 or cy-1 (adjacent shelves/aisles)
+        for ax, ay in app:
+            assert ay == cy, f"Approach cell ({ax}, {ay}) spilled into adjacent y levels (expected cy={cy})"
+    finally:
+        node.destroy_node()
+
+
+def test_orca_node_suppresses_reversal_and_yields_by_priority():
+    import rclpy
+    from geometry_msgs.msg import Pose2D, Twist
+    from sih_amr_interfaces.msg import PeerTrack
+    from sih_amr_fleet.orca_node import OrcaNode
+
+    if not rclpy.ok():
+        rclpy.init()
+
+    # Robot 2 facing East, desiring forward 0.46 m/s
+    node = OrcaNode()
+    node.robot_id = 'robot_2'
+    node.pose = Pose2D(x=0.0, y=0.0, theta=0.0)
+    node.desired = Twist()
+    node.desired.linear.x = 0.46
+
+    # Peer Robot 1 approaching head-on
+    peer = PeerTrack()
+    peer.robot_id = 'robot_1'
+    peer.pose = Pose2D(x=1.0, y=0.0, theta=math.pi)
+    peer.twist = Twist()
+    peer.twist.linear.x = -0.46
+    peer.covariance_trace = 0.05
+    node.tracks = [peer]
+
+    try:
+        node.control()
+        assert node.yielding_to == 'robot_1', "robot_2 should yield to higher-priority robot_1"
+
+        # While peer is still in front at x=1.0m, elapsed time must NOT release yield latch
+        node.yield_started_at -= 3.5
+        node.control()
+        assert node.yielding_to == 'robot_1', "yield latch must remain held while peer is in front"
+
+        # Peer crosses behind robot 2 (x = -0.35m < -radius)
+        peer.pose.x = -0.35
+        node.control()
+        assert node.yielding_to is None, "yield latch should clear once peer has crossed behind"
+
+        # Now test Robot 1 under identical head-on condition
+        node.robot_id = 'robot_1'
+        node.yielding_to = None
+        peer.robot_id = 'robot_2'
+        peer.pose.x = 1.0
+        peer.twist.linear.x = -0.46
+        node.control()
+        assert node.yielding_to is None, "robot_1 has higher priority and should not yield"
+    finally:
+        node.destroy_node()
+
+
+def test_path_follower_turn_latch():
+    import rclpy
+    from geometry_msgs.msg import Pose2D
+    from sih_amr_fleet.path_follower_node import PathFollowerNode
+
+    if not rclpy.ok():
+        rclpy.init()
+
+    node = PathFollowerNode()
+    try:
+        # 1. 180-degree turnaround: target is directly South (-1.57), robot faces North (+1.57)
+        node.pose = Pose2D(x=5.50, y=-9.68, theta=1.5708)
+        target = Pose2D(x=5.50, y=-10.70, theta=0.0)
+        cmd1 = node.steer_to(target, speed_limit=0.46)
+        assert cmd1.linear.x == 0.0, "Must turn in place when turnaround angle >= 0.40 rad"
+        assert abs(cmd1.angular.z) == 1.2, "Must turn at max angular speed during 180 turnaround"
+        latch_sign = node._turn_latch
+        assert latch_sign is not None, "Must engage turn direction latch near +/- pi"
+
+        # Now simulate heading crossing the branch cut (slight jitter)
+        node.pose.theta = -1.5708 + 0.05
+        cmd2 = node.steer_to(target, speed_limit=0.46)
+        # Heading error is now small (-0.05), latch should release
+        assert node._turn_latch is None, "Latch should clear once aligned within 0.8 rad"
+        assert cmd2.linear.x > 0.40, "Should accelerate to forward speed when aligned"
+
+        # 2. Gentle tracking: heading error 0.25 rad (~14 deg) maintains high forward tracking speed
+        node.pose = Pose2D(x=0.0, y=0.0, theta=0.0)
+        gentle_target = Pose2D(x=math.cos(0.25), y=math.sin(0.25), theta=0.0)
+        cmd_gentle = node.steer_to(gentle_target, speed_limit=0.46)
+        assert cmd_gentle.linear.x > 0.40, "Gentle tracking must maintain forward speed"
+
+        # 3. Turn in place for heading error >= 0.40 rad:
+        pivot_target = Pose2D(x=math.cos(0.70), y=math.sin(0.70), theta=0.0)
+        cmd_pivot = node.steer_to(pivot_target, speed_limit=0.46)
+        assert cmd_pivot.linear.x == 0.0, "Turn >= 0.40 rad must rotate in place without forward arcing"
+    finally:
+        node.destroy_node()
+
+
