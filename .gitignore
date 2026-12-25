@@ -1,4 +1,5 @@
 implementation.md
+image_dl.md
 tools/four_amr_poses.env.local
 __pycache__/
 *.py[cod]
@@ -18,5 +19,4 @@ frontend/collected_datasets_*.csv
 .codex/
 MANUAL_GIT_NOTES.md
 .DS_Store
-
-
+obstacle_considerance_change.md 
