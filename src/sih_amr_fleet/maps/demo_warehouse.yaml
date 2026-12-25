@@ -1,0 +1,78 @@
+# Locked 45 m x 60 m warehouse. Grid cells are world coordinates offset by origin.
+resolution_m: 0.5
+origin: [-22.5, -30.0]
+width: 90
+height: 120
+# ``map`` is the fleet's canonical coordinate frame.  Cells are
+# (round((x-origin_x)/resolution), round((y-origin_y)/resolution)).  Gazebo
+# only supplies simulated odometry; physical AMRs establish this same frame at
+# a dock anchor, then dead-reckon and correct from local perception.
+anchors:
+  charging_pad_1: {map_pose: [-5.25, -29.55, 1.5708], cell: [35, 1]}
+  charging_pad_2: {map_pose: [-3.75, -29.55, 1.5708], cell: [38, 1]}
+  charging_pad_3: {map_pose: [-2.25, -29.55, 1.5708], cell: [41, 1]}
+  charging_pad_4: {map_pose: [-0.75, -29.55, 1.5708], cell: [44, 1]}
+  charging_pad_5: {map_pose: [0.75, -29.55, 1.5708], cell: [47, 1]}
+  charging_pad_6: {map_pose: [2.25, -29.55, 1.5708], cell: [50, 1]}
+  charging_pad_7: {map_pose: [3.75, -29.55, 1.5708], cell: [53, 1]}
+  charging_pad_8: {map_pose: [5.25, -29.55, 1.5708], cell: [56, 1]}
+dock_resources:
+  charging_pad_1: {approach_branch: RS-DOCK-1-BRANCH, centre_strip: DS-1}
+  charging_pad_2: {approach_branch: RS-DOCK-2-BRANCH, centre_strip: DS-2}
+  charging_pad_3: {approach_branch: RS-DOCK-3-BRANCH, centre_strip: DS-3}
+  charging_pad_4: {approach_branch: RS-DOCK-4-BRANCH, centre_strip: DS-4}
+  charging_pad_5: {approach_branch: RS-DOCK-5-BRANCH, centre_strip: DS-5}
+  charging_pad_6: {approach_branch: RS-DOCK-6-BRANCH, centre_strip: DS-6}
+  charging_pad_7: {approach_branch: RS-DOCK-7-BRANCH, centre_strip: DS-7}
+  charging_pad_8: {approach_branch: RS-DOCK-8-BRANCH, centre_strip: DS-8}
+# Main corridors and their large junctions are multi-robot, time-reserved
+# graph resources.  They deliberately do not use a one-at-a-time mutex.
+map_graph:
+  nodes:
+    dock_area: {cell: [45, 1], kind: anchor_area}
+    main_junction_sw: {cell: [30, 40], kind: main_junction, capacity: multi_robot}
+    main_junction_se: {cell: [60, 40], kind: main_junction, capacity: multi_robot}
+    main_junction_nw: {cell: [30, 80], kind: main_junction, capacity: multi_robot}
+    main_junction_ne: {cell: [60, 80], kind: main_junction, capacity: multi_robot}
+    narrow_junction_middle_centre: {cell: [45, 60], kind: narrow_junction, capacity: one_robot}
+    narrow_junction_north_centre: {cell: [45, 100], kind: narrow_junction, capacity: one_robot}
+  edges:
+    - {from: dock_area, to: main_junction_sw, resource: main_vertical_west, policy: whca_reservation}
+    - {from: dock_area, to: main_junction_se, resource: main_vertical_east, policy: whca_reservation}
+    - {from: main_junction_sw, to: main_junction_nw, resource: main_vertical_west, policy: whca_reservation}
+    - {from: main_junction_se, to: main_junction_ne, resource: main_vertical_east, policy: whca_reservation}
+    - {from: main_junction_sw, to: narrow_junction_middle_centre, resource: middle_centre_lanes, policy: corridor_mutex}
+    - {from: narrow_junction_middle_centre, to: narrow_junction_north_centre, resource: north_centre_lanes, policy: corridor_mutex}
+# Only these compact, one-robot resources invoke the Ricart-Agrawala mutex.
+# The two centre shelf quadrants contain only two shelf columns; their central
+# cross-aisle is traversable but is still protected as a narrow junction.
+mutex_resources:
+  narrow_junction_middle_centre:
+    kind: narrow_junction
+    capacity: 1
+    cells: [[44, 47], [46, 73]]
+  narrow_junction_north_centre:
+    kind: narrow_junction
+    capacity: 1
+    cells: [[44, 85], [46, 119]]
+# The mutex node deterministically expands shelf rows into one resource per
+# narrow aisle (48 horizontal aisle segments plus both centre vertical lanes).
+generate_narrow_lane_mutex_resources: true
+corridors:
+  main_vertical_west: [[27, 0], [27, 119]]
+  main_vertical_east: [[63, 0], [63, 119]]
+  main_horizontal_south: [[0, 40], [89, 40]]
+  main_horizontal_north: [[0, 80], [89, 80]]
+# The planner expands these shelf-centre arrays into collision cells. They match
+# warehouse_layout.lock.yaml; the centre/south zone stays empty for charging.
+shelf_layout:
+  footprint_m: [3.92, 0.90]
+  x_zones:
+    west: [-19.99, -15.67, -11.35]
+    center: [-2.5363, 2.5363]
+    east: [11.35, 15.67, 19.99]
+  y_zones:
+    south: [-28.79, -26.755, -24.72, -22.685, -20.65, -18.615, -16.58, -14.545, -12.51]
+    middle: [-7.1225, -5.0875, -3.0525, -1.0175, 1.0175, 3.0525, 5.0875, 7.1225]
+    north: [12.51, 14.545, 16.58, 18.615, 20.65, 22.685, 24.72, 26.755, 28.79]
+  excluded_zones: [[south, center]]
