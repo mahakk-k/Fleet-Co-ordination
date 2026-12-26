@@ -18,7 +18,7 @@ body.ug-body {
 /* Reading Progress Bar */
 .ug-progress-track {
   position: fixed;
-  top: 72px;
+  bottom: 0;
   left: 0;
   right: 0;
   height: 3px;
