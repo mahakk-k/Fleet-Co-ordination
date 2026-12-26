@@ -463,6 +463,17 @@ class DesktopCycleRun:
             except Exception:
                 pass
 
+        def drain_launcher_output():
+            while True:
+                try:
+                    line = output_queue.get_nowait()
+                except queue.Empty:
+                    break
+                launcher_log_fd.write(line)
+                if line.startswith("Dashboard "):
+                    print(f"\n{line.rstrip()}", flush=True)
+                self.parse_launcher_line(line)
+
         reader_thread = threading.Thread(target=stream_reader, daemon=True)
         reader_thread.start()
 
@@ -476,16 +487,7 @@ class DesktopCycleRun:
         
         try:
             while self.process.poll() is None:
-                # Read stdout from launcher script
-                while not output_queue.empty():
-                    try:
-                        lline = output_queue.get_nowait()
-                        if launcher_log_fd:
-                            launcher_log_fd.write(lline)
-                            launcher_log_fd.flush()
-                        self.parse_launcher_line(lline)
-                    except queue.Empty:
-                        break
+                drain_launcher_output()
 
                 if len(self.completed_tasks) >= self.target_tasks:
                     if eta_finish_deadline is None:
@@ -550,16 +552,7 @@ class DesktopCycleRun:
 
                 time.sleep(0.1)
 
-            # Drain any remaining lines from launcher output queue
-            while not output_queue.empty():
-                try:
-                    lline = output_queue.get_nowait()
-                    if launcher_log_fd:
-                        launcher_log_fd.write(lline)
-                        launcher_log_fd.flush()
-                    self.parse_launcher_line(lline)
-                except queue.Empty:
-                    break
+            drain_launcher_output()
 
             # Capture process exit status if it exited prematurely
             return_code = self.process.poll()
@@ -573,11 +566,6 @@ class DesktopCycleRun:
         except KeyboardInterrupt:
             self.status = "ABORTED"
         finally:
-            if launcher_log_fd:
-                try:
-                    launcher_log_fd.close()
-                except Exception:
-                    pass
             if fleet_log_fd:
                 fleet_log_fd.close()
             if telemetry_fd:
@@ -594,6 +582,9 @@ class DesktopCycleRun:
                         os.killpg(os.getpgid(self.process.pid), signal.SIGKILL)
                     except Exception:
                         pass
+            reader_thread.join(timeout=1)
+            drain_launcher_output()
+            launcher_log_fd.close()
             self.clean_lingering_processes()
 
         wall_duration = self.end_time - self.start_time
@@ -628,9 +619,18 @@ def main():
     parser.add_argument("-rtf", "--rtf", type=float, metavar="FACTOR", help="Optional positive Gazebo real-time-factor cap; omitted keeps the historic unthrottled behavior")
     parser.add_argument("-dds", "--dds", action="store_true", default=False, help="Use DDS (Cyclone DDS) instead of default Zenoh (rmw_zenoh_cpp)")
     repo_root = Path(__file__).resolve().parent.parent
-    parser.add_argument(
-        "--frontend", nargs="?", const=repo_root / "frontend", type=Path, metavar="DIRECTORY",
-        help="Serve the live dashboard on localhost:8766 during each run. Optionally use a different frontend directory.",
+    frontend_default = repo_root / "frontend"
+    if not (frontend_default / "user-guide.html").is_file():
+        frontend_default = Path.home() / "Fleet-Co-ordination" / "frontend"
+    dashboard_options = parser.add_mutually_exclusive_group()
+    dashboard_options.add_argument(
+        "--frontend", nargs="?", const=frontend_default, default=frontend_default,
+        type=Path, metavar="DIRECTORY",
+        help="Serve the Fleet dashboard on localhost:8766. Optionally specify a different frontend directory.",
+    )
+    dashboard_options.add_argument(
+        "--no-frontend", dest="frontend", action="store_const", const=None,
+        help="Run data collection with the dashboard disabled.",
     )
     parser.add_argument("-d", "--compile-dataset", action="store_true", help="Rebuild the complete desktop dataset from all saved desktop telemetry after the run")
     parser.add_argument("-o", "--output-csv", default=str(repo_root / "collected_datasets_desktop.csv"), help="Dataset output path used with -d")
@@ -649,7 +649,7 @@ def main():
     if args.frontend is not None:
         frontend_dir = args.frontend.expanduser().resolve()
         if not (frontend_dir / "index.html").is_file():
-            parser.error(f"frontend index.html not found in {frontend_dir}")
+            parser.error(f"frontend index.html not found in {frontend_dir}. Use --frontend DIRECTORY or --no-frontend.")
 
     log_root = collection_log_root()
     base_dir = log_root / f"desktop_data_collection_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"

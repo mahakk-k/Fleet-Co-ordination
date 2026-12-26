@@ -726,6 +726,11 @@ class UnifiedHTTPHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "*")
         self.end_headers()
 
+    def end_headers(self):
+        if managed_frontend_dir and self.path.split("?", 1)[0] not in ("/fleet/dashboard_telemetry", "/api/telemetry"):
+            self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def do_HEAD(self):
         if self.path == "/fleet/dashboard_telemetry" or self.path == "/api/telemetry":
             self.send_response(200)
@@ -844,7 +849,7 @@ def serve(http_server, ws_server):
     ros_thread = threading.Thread(target=start_ros2_node, daemon=True)
     ros_thread.start()
 
-    print("[DashboardBridge] All bridge services active. Press Ctrl+C to terminate.")
+    print("[DashboardBridge] HTTP and WebSocket ready.")
 
     # Graceful shutdown handler
     def handle_sigint(signum, frame):

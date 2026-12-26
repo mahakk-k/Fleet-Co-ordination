@@ -134,6 +134,10 @@ cleanup() {
     [[ -n "$pid" ]] && kill -KILL "$pid" 2>/dev/null || true
     [[ -n "$pid" ]] && kill -KILL -- "-$pid" 2>/dev/null || true
   done
+  if [[ -n "$DASHBOARD_PID" ]]; then
+    wait "$DASHBOARD_PID" 2>/dev/null || true
+    echo "Dashboard stopped — http://localhost:8766"
+  fi
   exit "$status"
 }
 
@@ -273,9 +277,24 @@ if [[ "$START_FLEET" == true ]]; then
 fi
 
 if [[ -n "${SIH_DASHBOARD_FRONTEND_DIR:-}" ]]; then
-  echo "Starting dashboard at http://localhost:8766 (log: $LOG_DIR/dashboard.log)"
-  start_group "$LOG_DIR/dashboard.log" env PYTHONUNBUFFERED=1 python3 "$SCRIPT_DIR/dashboard_bridge_server.py"
+  DASHBOARD_LOG="$LOG_DIR/dashboard.log"
+  start_group "$DASHBOARD_LOG" env PYTHONUNBUFFERED=1 python3 "$SCRIPT_DIR/dashboard_bridge_server.py"
   DASHBOARD_PID="$STARTED_PID"
+  for _ in $(seq 1 50); do
+    if grep -Fxq '[DashboardBridge] HTTP and WebSocket ready.' "$DASHBOARD_LOG" 2>/dev/null; then
+      echo "Dashboard live — http://localhost:8766 ($SIH_DASHBOARD_FRONTEND_DIR)"
+      break
+    fi
+    if ! kill -0 "$DASHBOARD_PID" 2>/dev/null; then
+      echo "Dashboard failed to start — see $DASHBOARD_LOG"
+      DASHBOARD_PID=""
+      break
+    fi
+    sleep 0.1
+  done
+  if [[ -n "$DASHBOARD_PID" ]] && ! grep -Fxq '[DashboardBridge] HTTP and WebSocket ready.' "$DASHBOARD_LOG" 2>/dev/null; then
+    echo "Dashboard is still starting — see $DASHBOARD_LOG"
+  fi
 fi
 
 if [[ "$START_GUI" == true ]]; then
