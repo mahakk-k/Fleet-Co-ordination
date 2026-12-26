@@ -123,6 +123,7 @@ class DesktopCycleRun:
         world_file: Optional[Path] = None,
         target_rtf: Optional[float] = None,
         use_dds: bool = False,
+        frontend_dir: Optional[Path] = None,
     ):
         self.run_index = run_index
         self.total_runs = total_runs
@@ -134,6 +135,7 @@ class DesktopCycleRun:
         self.world_file = world_file
         self.target_rtf = target_rtf
         self.use_dds = use_dds
+        self.frontend_dir = frontend_dir
         self.run_id = f"desktop_run_{run_index:03d}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
         self.log_dir = base_dir / self.run_id
         self.log_dir.mkdir(parents=True, exist_ok=True)
@@ -371,6 +373,10 @@ class DesktopCycleRun:
         env.pop("GZ_SIM_UPDATE_RATE_HZ", None)
         env["START_GUI"] = "true" if self.gui else "false"
         env["START_FLEET"] = "true"
+        if self.frontend_dir is not None:
+            env["SIH_DASHBOARD_FRONTEND_DIR"] = str(self.frontend_dir)
+        else:
+            env.pop("SIH_DASHBOARD_FRONTEND_DIR", None)
         env["FLEET_RANDOM_TASKS"] = "true"
         env["FLEET_RECORD_DATA"] = "true"
         env.setdefault("SIH_ETA_ENABLED", "true")
@@ -622,6 +628,10 @@ def main():
     parser.add_argument("-rtf", "--rtf", type=float, metavar="FACTOR", help="Optional positive Gazebo real-time-factor cap; omitted keeps the historic unthrottled behavior")
     parser.add_argument("-dds", "--dds", action="store_true", default=False, help="Use DDS (Cyclone DDS) instead of default Zenoh (rmw_zenoh_cpp)")
     repo_root = Path(__file__).resolve().parent.parent
+    parser.add_argument(
+        "--frontend", nargs="?", const=repo_root / "frontend", type=Path, metavar="DIRECTORY",
+        help="Serve the live dashboard on localhost:8766 during each run. Optionally use a different frontend directory.",
+    )
     parser.add_argument("-d", "--compile-dataset", action="store_true", help="Rebuild the complete desktop dataset from all saved desktop telemetry after the run")
     parser.add_argument("-o", "--output-csv", default=str(repo_root / "collected_datasets_desktop.csv"), help="Dataset output path used with -d")
     parser.add_argument("--inter-run-cooldown-s", type=float, default=0.0, help="Optional cooldown delay in seconds between consecutive benchmark runs for A/B testing")
@@ -634,6 +644,12 @@ def main():
             parser.error(f"world file not found: {world_file}")
     if args.rtf is not None and args.rtf <= 0:
         parser.error("-rtf/--rtf must be greater than zero")
+
+    frontend_dir = None
+    if args.frontend is not None:
+        frontend_dir = args.frontend.expanduser().resolve()
+        if not (frontend_dir / "index.html").is_file():
+            parser.error(f"frontend index.html not found in {frontend_dir}")
 
     log_root = collection_log_root()
     base_dir = log_root / f"desktop_data_collection_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
@@ -654,7 +670,7 @@ def main():
             run = DesktopCycleRun(
                 idx, args.runs, args.tasks, base_dir, args.timeout,
                 fleet_count=args.fleet_size, gui=args.gui, world_file=world_file,
-                target_rtf=args.rtf, use_dds=args.dds
+                target_rtf=args.rtf, use_dds=args.dds, frontend_dir=frontend_dir
             )
             success = run.execute(tracking_speed=args.speed, settle_s=3, seed=args.seed)
             if run.telemetry_file.exists() and run.telemetry_file.stat().st_size > 0:
